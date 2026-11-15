@@ -433,16 +433,30 @@
     return guns + (missiles ? (guns ? '<br>' : '') + '<i>导弹</i> ' + missiles : '');
   }
 
+  function crewText(ship, detail) {
+    var crew = detail.crew;
+    if (crew && typeof crew === 'object') {
+      var min = Number(crew.min) || 0;
+      var max = Number(crew.max) || 0;
+      if (min && max && min !== max) return min + '–' + max;
+      if (min || max) return String(min || max);
+    }
+    return ship.crew || '—';
+  }
+
   function shipSpecRows(ship) {
     var detail = shipDetails(ship);
     var agility = detail.agility || {};
+    var cargo = detail.cargo != null ? detail.cargo : ship.cargo;
+    var scm = detail.scm || ship.scm;
+    var topSpeed = detail.max || ship.max;
     return [
       ['外形尺寸', dimensionText(detail)],
       ['质量', massText(detail.mass)],
-      ['乘员', SC.escapeHtml(ship.crew || '—')],
-      ['货舱', ship.cargo ? SC.fmtNumber(ship.cargo) + ' SCU' : '—'],
-      ['SCM', ship.scm ? SC.fmtNumber(ship.scm) + ' m/s' : '—'],
-      ['极速', ship.max ? SC.fmtNumber(ship.max) + ' m/s' : '—'],
+      ['乘员', SC.escapeHtml(crewText(ship, detail))],
+      ['货舱', cargo ? SC.fmtNumber(cargo) + ' SCU' : '—'],
+      ['SCM', scm ? SC.fmtNumber(scm) + ' m/s' : '—'],
+      ['极速', topSpeed ? SC.fmtNumber(topSpeed) + ' m/s' : '—'],
       ['护盾', detail.shieldHp ? SC.fmtNumber(detail.shieldHp) + ' HP' : SC.escapeHtml(ship.shield || '—')],
       ['船体', detail.hull ? SC.fmtNumber(detail.hull) + ' HP' : (ship.hull ? SC.fmtNumber(ship.hull) + ' HP' : '—')],
       ['量子燃料', detail.qFuel ? oneDecimal(detail.qFuel) + ' SCU' : '—'],

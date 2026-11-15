@@ -25,9 +25,15 @@
   (function applyShipChineseNames() {
     var extra = window.SC_SHIP_CN_EXTRA || {};
     var statuses = window.SC_SHIP_STATUS_OVERRIDES || {};
+    var names = window.SC_SHIP_NAME_OVERRIDES || {};
+    var usd = window.SC_SHIP_USD_OVERRIDES || {};
+    var buys = window.SC_SHIP_BUY_OVERRIDES || {};
     (SC.ships || []).forEach(function (ship) {
       if (extra[ship.id] && (!ship.cn || ship.cn === ship.name)) ship.cn = extra[ship.id];
       if (statuses[ship.id]) ship.status = statuses[ship.id];
+      if (names[ship.id]) ship.name = names[ship.id];
+      if (usd[ship.id] != null) ship.usd = usd[ship.id];
+      if (buys[ship.id]) ship.buy = buys[ship.id];
     });
   })();
 

@@ -28,5 +28,23 @@ window.SC_SHIP_STATUS_OVERRIDES = {
   'perseus': '可飞',
   'apollo-triage': '可飞',
   'idris-p': '可飞',
-  'starlancer-tac': '可飞'
+  'starlancer-tac': '可飞',
+  'galaxy': '可飞'
+};
+
+/* 4.10.3：官网价格与展示名覆盖（不改 data-ships.js 原值） */
+window.SC_SHIP_USD_OVERRIDES = {
+  'galaxy': 400,
+  'skylark': 45
+};
+
+window.SC_SHIP_NAME_OVERRIDES = {
+  'ballista': 'HM6 Ballista',
+  'centurion': 'HM6 Centurion',
+  'spartan': 'HM6 Spartan'
+};
+
+window.SC_SHIP_BUY_OVERRIDES = {
+  'galaxy': 'IAE 2956 / 官网在售',
+  'skylark': 'IAE 2956 / 官网在售'
 };
