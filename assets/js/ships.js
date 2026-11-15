@@ -413,10 +413,9 @@
     return Number(value).toLocaleString('en-US', { maximumFractionDigits: 1 });
   }
 
-  function fixedDps(ship, detail) {
-    var map = window.SC_SHIP_FIXED_DPS || {};
+  function pilotDps(ship, detail) {
+    var map = window.SC_SHIP_PILOT_DPS || {};
     if (map[ship.id] != null) return map[ship.id];
-    if (detail.fixedDps != null) return detail.fixedDps;
     if (detail.pilotDps != null) return detail.pilotDps;
     return detail.dps;
   }
@@ -462,7 +461,7 @@
       ['量子燃料', detail.qFuel ? oneDecimal(detail.qFuel) + ' SCU' : '—'],
       ['量子航程', rangeText(detail.qRange)],
       ['机动', (agility.pitch || agility.yaw || agility.roll) ? oneDecimal(agility.pitch) + '/' + oneDecimal(agility.yaw) + '/' + oneDecimal(agility.roll) : '—'],
-      ['固定武器 DPS', dpsText(fixedDps(ship, detail))],
+      ['飞行员可控制 DPS', dpsText(pilotDps(ship, detail))],
       ['武器配置', shipWeaponHtml(ship), true]
     ];
   }
@@ -547,10 +546,10 @@
 
   function combatMarkup(ship) {
     var detail = shipDetails(ship);
-    var fixed = fixedDps(ship, detail);
+    var pilot = pilotDps(ship, detail);
     var total = Number(detail.dps) || 0;
-    var other = Math.max(0, total - fixed);
-    var stats = [['固定武器 DPS', dpsText(fixed)]];
+    var other = Math.max(0, total - pilot);
+    var stats = [['飞行员可控制 DPS', dpsText(pilot)]];
     if (other > 0.5) {
       stats.push(['炮塔/遥控 DPS', dpsText(other)]);
       stats.push(['合计 DPS', dpsText(total)]);
@@ -560,7 +559,7 @@
     return '<div class="combat-stats">' + stats.map(function (row) {
       return '<div><span>' + row[0] + '</span><b>' + row[1] + '</b></div>';
     }).join('') + '</div>' +
-      '<p class="combat-note">固定武器由飞行员直接控制；炮塔、遥控、点防与舱门武器不计入固定武器 DPS。合计 DPS 假设所有武器都有人使用。护盾、船体与机动数据见上方参数表。</p>';
+      '<p class="combat-note">固定武器和可联动炮塔由飞行员直接控制；需要炮手的炮塔、点防与舱门武器不计入飞行员可控制 DPS。合计 DPS 假设所有武器都有人使用。护盾、船体与机动数据见上方参数表。</p>';
   }
 
   function detailMetricsMarkup(ship) {
