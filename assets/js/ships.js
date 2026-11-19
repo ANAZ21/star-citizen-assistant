@@ -664,7 +664,7 @@
         '<span class="shop-row-price"><b>' + SC.fmtNumber(b.price) + '</b><small>aUEC</small></span>' +
       '</a>';
     }).join('');
-    var buyFallback = (!sh.buy.length && s.buy) ? '<p class="shop-note">历史参考购买点（当前快照无在售记录）：' + SC.escapeHtml(SC.localizeShopText(s.buy)) + (s.auec ? ' · 最低 ' + SC.fmtNumber(s.auec) + ' aUEC' : '') + '</p>' : '';
+    var buyFallback = (!sh.buy.length && s.buy) ? '<p class="shop-note">购买参考：' + SC.escapeHtml(SC.localizeShopText(s.buy)) + (s.auec ? ' · 最低 ' + SC.fmtNumber(s.auec) + ' aUEC' : '') + '</p>' : '';
     var rentFallback = (!sh.rent.length && s.rent) ? '<p class="shop-note">历史参考租赁点（当前快照无租赁记录）：' + SC.escapeHtml(SC.localizeShopText(s.rent)) + '</p>' : '';
     var rentRows = sh.rent.map(function (r) {
       var l = SC.locationById(r.locId) || {};

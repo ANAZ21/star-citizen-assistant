@@ -46,5 +46,6 @@ window.SC_SHIP_NAME_OVERRIDES = {
 
 window.SC_SHIP_BUY_OVERRIDES = {
   'galaxy': 'IAE 2956 / 官网在售',
-  'skylark': 'IAE 2956 / 官网在售'
+  'skylark': 'IAE 2956 / 官网在售',
+  'tyilui': 'Astro Armada · Area 18（官方确认在售，价格待更新）'
 };
