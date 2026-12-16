@@ -194,7 +194,8 @@ window.SC_I18N = {
     'Tarantula GT-870 Mark 2 Cannon': '狼蛛 GT-870 Mark 2 实弹加农炮',
     'Tarantula GT-870 Mark 3 Cannon': '狼蛛 GT-870 Mark 3 实弹加农炮',
     'Tigerstrike T-19P': '猛虎 T-19P 实弹加特林',
-    'YellowJacket GT-210 Gatling': '黄蜂 GT-210 实弹加特林'
+    'YellowJacket GT-210 Gatling': '黄蜂 GT-210 实弹加特林',
+    'Yeng’tu Repeater': 'Yeng’tu 能量速射炮'
   },
 
   /* 商店品牌用游戏官方简中译名 */
