@@ -119,6 +119,11 @@
     return SC.ships.filter(function (s) { var x = shop(s.id); return x.buy.length || x.rent.length || s.auec; }).length;
   }
 
+  /* 搜索归一化：去掉大小写与音标的差异，使 "hyun" 能匹配 "Hyūn"。 */
+  function flatText(value) {
+    return String(value == null ? '' : value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
   function matchesExcept(exclude, s) {
     if (exclude !== 'role' && state.role !== '全部' && (s.tags || []).indexOf(state.role) === -1) return false;
     if (exclude !== 'size' && state.size !== '全部' && s.size !== state.size) return false;
@@ -127,7 +132,7 @@
     if (state.favOnly && !SC.isFav('ship', s.id)) return false;
     if (state.shopOnly) { var sh = shop(s.id); if (!sh.buy.length && !sh.rent.length && !s.auec) return false; }
     if (state.q) {
-      var hay = [s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s), SC.shipFit(s), s.buy].join(' ').toLowerCase();
+      var hay = flatText([s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s), SC.shipFit(s), s.buy].join(' '));
       if (hay.indexOf(state.q) === -1) return false;
     }
     return true;
@@ -180,7 +185,7 @@
   /* ---------- 事件 ---------- */
   function bindEvents() {
     els.search.addEventListener('input', SC.debounce(function () {
-      state.q = els.search.value.trim().toLowerCase();
+      state.q = flatText(els.search.value);
       state.limit = PAGE_SIZE;
       render();
     }, 120));
@@ -295,7 +300,7 @@
       if (state.favOnly && !SC.isFav('ship', s.id)) return false;
       if (state.shopOnly) { var sh = shop(s.id); if (!sh.buy.length && !sh.rent.length && !s.auec) return false; }
       if (state.q) {
-        var hay = [s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s), SC.shipFit(s), s.buy].join(' ').toLowerCase();
+        var hay = flatText([s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s), SC.shipFit(s), s.buy].join(' '));
         if (hay.indexOf(state.q) === -1) return false;
       }
       return true;
@@ -735,8 +740,11 @@
     var ships = state.compare.map(SC.shipById).filter(Boolean);
     if (ships.length < 2) return;
     function minBuy(s) { var b = shop(s.id).buy[0]; return b ? b.price : (s.auec || null); }
-    var maxCargo = Math.max.apply(null, ships.map(function (s) { return s.cargo || 0; }));
-    var maxSpeed = Math.max.apply(null, ships.map(function (s) { return s.max || 0; }));
+    /* 对比表与卡片同源：详情层优先，列表层兜底。 */
+    function cargoOf(s) { var d = shipDetails(s); return d.cargo != null ? d.cargo : (s.cargo || 0); }
+    function maxOf(s) { var d = shipDetails(s); return d.max || s.max || 0; }
+    var maxCargo = Math.max.apply(null, ships.map(cargoOf));
+    var maxSpeed = Math.max.apply(null, ships.map(maxOf));
     var maxUsd = Math.max.apply(null, ships.map(function (s) { return s.usd || 0; }));
     var maxAuec = Math.max.apply(null, ships.map(function (s) { return minBuy(s) || 0; }));
     var head = '<tr><th></th>' + ships.map(function (s) { return '<th>' + SC.escapeHtml(s.name) + '<small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small></th>'; }).join('') + '</tr>';
@@ -744,8 +752,8 @@
     var rows = '';
     rows += row('用途', ships.map(function (s) { return SC.escapeHtml(s.role); }));
     rows += row('舰级 / 状态', ships.map(function (s) { return sizeLabel(s.size) + ' · ' + s.status; }));
-    rows += row('货舱', ships.map(function (s) { return (s.cargo ? SC.fmtNumber(s.cargo) + ' SCU' : '—') + bar(s.cargo, maxCargo); }));
-    rows += row('最高速度', ships.map(function (s) { return (s.max ? SC.fmtNumber(s.max) + ' m/s' : '—') + bar(s.max, maxSpeed); }));
+    rows += row('货舱', ships.map(function (s) { var v = cargoOf(s); return (v ? SC.fmtNumber(v) + ' SCU' : '—') + bar(v, maxCargo); }));
+    rows += row('最高速度', ships.map(function (s) { var v = maxOf(s); return (v ? SC.fmtNumber(v) + ' m/s' : '—') + bar(v, maxSpeed); }));
     rows += row('USD', ships.map(function (s) { return SC.fmtUSD(s.usd) + bar(s.usd, maxUsd); }));
     rows += row('aUEC 参考价', ships.map(function (s) { var v = minBuy(s); return (v ? SC.fmtNumber(v) : '—') + bar(v, maxAuec); }));
     rows += row('护盾 / 船体', ships.map(function (s) {
