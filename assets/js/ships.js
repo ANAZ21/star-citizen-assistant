@@ -8,24 +8,25 @@
   if (document.body.getAttribute('data-page') !== 'ships') return;
 
   var PAGE_SIZE = 36;
+  var COMPARE_KEY = 'mobiglas_compare_v1';
+
+  function loadCompare() {
+    try {
+      var raw = localStorage.getItem(COMPARE_KEY);
+      var ids = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(ids)) return [];
+      return ids.filter(function (id, index, list) { return SC.shipById(id) && list.indexOf(id) === index; }).slice(0, 3);
+    } catch (e) { return []; }
+  }
+  function saveCompare() {
+    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(state.compare)); } catch (e) { /* 隐私模式 */ }
+  }
+
   var state = {
     q: '', role: '全部', size: '全部', maker: '', status: '', sort: 'default',
-    favOnly: false, shopOnly: false, compare: [], limit: PAGE_SIZE
+    favOnly: false, shopOnly: false, compare: loadCompare(), limit: PAGE_SIZE
   };
   var els = {};
-
-
-  function initBackToTop() {
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'back-to-top';
-    btn.innerHTML = '回到顶部 ↑';
-    document.body.appendChild(btn);
-    function toggle() { btn.classList.toggle('show', window.scrollY > 700); }
-    window.addEventListener('scroll', toggle, { passive: true });
-    toggle();
-    btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  }
 
   function initShipHeroSlides() {
     var host = document.getElementById('ships-hero-slides');
@@ -38,8 +39,11 @@
       return ship && media && (media.hero || media.card) ? { ship: ship, src: media.hero || media.card } : null;
     }).filter(Boolean);
     if (!slides.length) return;
+    /* 仅首图立即加载，其余在轮播切换前再按需载入，避免首屏同时下载多张大图。 */
     host.innerHTML = slides.map(function (slide, i) {
-      return '<img src="' + SC.escapeHtml(slide.src) + '" width="1600" height="900" alt="' + SC.escapeHtml(slide.ship.name) + ' 飞船展示" class="' + (i === 0 ? 'active' : '') + '"' + (i === 0 ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">';
+      return '<img ' + (i === 0 ? 'src="' + SC.escapeHtml(slide.src) + '"' : 'data-src="' + SC.escapeHtml(slide.src) + '"') +
+        ' width="1600" height="900" alt="' + SC.escapeHtml(slide.ship.name) + ' 飞船展示" class="' + (i === 0 ? 'active' : '') + '"' +
+        (i === 0 ? ' fetchpriority="high"' : '') + ' decoding="async">';
     }).join('');
     var imgs = Array.prototype.slice.call(host.querySelectorAll('img'));
     function label(slide) {
@@ -49,6 +53,7 @@
     var hero = document.getElementById('ships-hero');
     if (hero) {
       hero.addEventListener('mousemove', function (event) {
+        if (event.pointerType === 'touch') return;
         var r = hero.getBoundingClientRect();
         var x = (event.clientX - r.left) / r.width - 0.5;
         var y = (event.clientY - r.top) / r.height - 0.5;
@@ -62,16 +67,30 @@
     }
     if (imgs.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var index = 0;
+    function go(nextIndex) {
+      var next = imgs[nextIndex];
+      if (!next) return;
+      var reveal = function () {
+        imgs[index].classList.remove('active');
+        next.classList.add('active');
+        index = nextIndex;
+        label(slides[index]);
+      };
+      if (next.getAttribute('src')) { reveal(); return; }
+      var done = false;
+      var finish = function () { if (done) return; done = true; reveal(); };
+      next.onload = finish;
+      next.onerror = finish;
+      next.src = next.getAttribute('data-src');
+      if (next.complete && next.naturalWidth) finish();
+    }
     setInterval(function () {
-      imgs[index].classList.remove('active');
-      index = (index + 1) % imgs.length;
-      imgs[index].classList.add('active');
-      label(slides[index]);
+      if (document.hidden) return;
+      go((index + 1) % imgs.length);
     }, 7000);
   }
 
   function init() {
-    initBackToTop();
     initShipHeroSlides();
     var heroCount = document.getElementById('hero-ship-count');
     if (heroCount) heroCount.textContent = SC.ships.length;
@@ -241,6 +260,7 @@
     els.compareOpen.addEventListener('click', openCompare);
     els.compareClear.addEventListener('click', function () {
       state.compare = [];
+      saveCompare();
       render();
     });
 
@@ -487,8 +507,8 @@
         '<div class="ship-hud-reticle"><i></i><i></i><i></i><i></i></div>' +
         '<div class="ship-hud-top"><span>SHIP DOSSIER // ' + String(index + 1).padStart(3, '0') + '</span><span>舰级 // ' + sizeLabel(ship.size) + '</span></div>' +
         '<div class="ship-media-actions">' +
-          '<button class="icon-btn fav' + (fav ? ' on' : '') + '" type="button" data-action="fav" data-id="' + ship.id + '" aria-label="收藏 ' + SC.escapeHtml(ship.name) + '">' + SC.favIcon(fav) + '</button>' +
-          '<button class="icon-btn compare' + (selected ? ' on' : '') + '" type="button" data-action="compare" data-id="' + ship.id + '" aria-label="加入对比">' + (selected ? SC.icon.check : SC.icon.plus) + '</button>' +
+          '<button class="icon-btn fav' + (fav ? ' on' : '') + '" type="button" data-action="fav" data-id="' + ship.id + '" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="' + (fav ? '取消收藏 ' : '收藏 ') + SC.escapeHtml(ship.name) + '">' + SC.favIcon(fav) + '</button>' +
+          '<button class="icon-btn compare' + (selected ? ' on' : '') + '" type="button" data-action="compare" data-id="' + ship.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="' + (selected ? '移出对比 ' : '加入对比 ') + SC.escapeHtml(ship.name) + '">' + (selected ? SC.icon.check : SC.icon.plus) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="ship-content">' +
@@ -616,16 +636,29 @@
   /* ---------- 收藏 / 对比 ---------- */
   function toggleFavorite(id, btn) {
     var fav = SC.toggleFav('ship', id);
-    if (btn) { btn.classList.toggle('on', fav); btn.innerHTML = SC.favIcon(fav); }
+    var ship = SC.shipById(id);
+    if (btn) {
+      btn.classList.toggle('on', fav);
+      btn.innerHTML = SC.favIcon(fav);
+      btn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+      btn.setAttribute('aria-label', (fav ? '取消收藏 ' : '收藏 ') + (ship ? ship.name : ''));
+    }
     els.favFilter.querySelector('small').textContent = SC.favs.ships.length;
+    if (SC.toast) SC.toast(fav ? '已收藏 ' + (ship ? ship.name : '') : '已取消收藏');
     if (state.favOnly && !fav) render();
   }
   function toggleCompare(id) {
     var idx = state.compare.indexOf(id);
     if (idx === -1) {
-      if (state.compare.length >= 3) { toast('最多对比 3 艘'); return; }
+      if (state.compare.length >= 3) { toast('最多对比 3 艘飞船'); return; }
       state.compare.push(id);
-    } else state.compare.splice(idx, 1);
+      saveCompare();
+      render();
+      if (SC.toast) SC.toast('已加入对比，可选择 2–3 艘飞船进行比较');
+      return;
+    }
+    state.compare.splice(idx, 1);
+    saveCompare();
     render();
   }
   function updateTray() {
@@ -639,11 +672,7 @@
     els.compareClear.disabled = state.compare.length === 0;
   }
   function toast(msg) {
-    var el = document.getElementById('sc-toast');
-    if (!el) { el = document.createElement('div'); el.id = 'sc-toast'; el.className = 'toast'; document.body.appendChild(el); }
-    el.textContent = msg; el.classList.add('show');
-    clearTimeout(el._timer);
-    el._timer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    if (SC.toast) SC.toast(msg);
   }
 
   /* ---------- 详情 ---------- */
@@ -762,6 +791,17 @@
       var hull = detail.hull || s.hull;
       var shield = shieldHp ? SC.fmtNumber(shieldHp) + ' HP' : (/HP/.test(String(s.shield || '')) ? SC.escapeHtml(s.shield) : '—');
       return shield + ' · ' + (hull ? '≈ ' + SC.fmtNumber(hull) : '—');
+    }));
+    rows += row('飞行员可控制 DPS', ships.map(function (s) {
+      var detail = shipDetails(s);
+      var v = pilotDps(s, detail);
+      return v ? dpsText(v) : '—';
+    }));
+    rows += row('量子航程', ships.map(function (s) { return rangeText(shipDetails(s).qRange); }));
+    rows += row('乘员', ships.map(function (s) { return SC.escapeHtml(crewText(s, shipDetails(s))); }));
+    rows += row('单位美元货舱', ships.map(function (s) {
+      var c = cargoOf(s);
+      return (c && s.usd) ? oneDecimal(c / s.usd) + ' SCU/$' : '—';
     }));
     rows += row('默认武装', ships.map(function (s) { return SC.escapeHtml(s.weapons); }));
     els.compareInner.innerHTML =

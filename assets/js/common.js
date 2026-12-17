@@ -7,6 +7,30 @@
 
   window.SC = window.SC || {};
 
+  /* 数据脚本若部分加载失败，仍保证基础结构存在，避免整页脚本连锁报错。 */
+  if (!Array.isArray(SC.ships)) SC.ships = [];
+  if (!Array.isArray(SC.locations)) SC.locations = [];
+  if (!Array.isArray(SC.systems)) SC.systems = [];
+  if (!Array.isArray(SC.roles)) SC.roles = [];
+  if (!Array.isArray(SC.statuses)) SC.statuses = [];
+  if (!SC.sizes || typeof SC.sizes !== 'object') SC.sizes = {};
+  if (!SC.typeLabels || typeof SC.typeLabels !== 'object') SC.typeLabels = {};
+  if (typeof SC.shipById !== 'function') {
+    SC.shipById = function (id) { return (SC.ships || []).filter(function (s) { return s.id === id; })[0]; };
+  }
+  if (typeof SC.locationById !== 'function') {
+    SC.locationById = function (id) { return (SC.locations || []).filter(function (l) { return l.id === id; })[0]; };
+  }
+  if (typeof SC.systemById !== 'function') {
+    SC.systemById = function (id) { return (SC.systems || []).filter(function (s) { return s.id === id; })[0]; };
+  }
+  if (typeof SC.fmtNumber !== 'function') {
+    SC.fmtNumber = function (n) { return n == null ? '—' : Number(n).toLocaleString('en-US'); };
+  }
+  if (typeof SC.fmtUSD !== 'function') {
+    SC.fmtUSD = function (n) { return n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  }
+
   /* 基础名单 + 补充名单（wiki 全量 + ATLS）合并，按 id 去重 */
   (function mergeShipRosters() {
     var seen = {};
@@ -352,8 +376,10 @@
       { id: 'systems', href: 'systems.html', label: '星系' }
     ];
     var nav = links.map(function (l) {
-      return '<a href="' + l.href + '" class="ios-nav-link' + (page === l.id ? ' active' : '') + '">' + l.label + '</a>';
+      return '<a href="' + l.href + '" class="ios-nav-link' + (page === l.id ? ' active' : '') + '"' + (page === l.id ? ' aria-current="page"' : '') + '>' + l.label + '</a>';
     }).join('');
+    var isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+    var kbd = isMac ? '⌘K' : 'Ctrl K';
 
     host.className = 'ios-nav';
     host.innerHTML =
@@ -364,23 +390,45 @@
         '<nav class="ios-nav-links" aria-label="主导航">' + nav + '</nav>' +
         '<div class="ios-nav-title" id="nav-title">' + (PAGE_TITLES[page] || '') + '</div>' +
         '<div class="ios-nav-actions">' +
-          '<button class="ios-search-btn" id="global-search-btn" type="button" aria-label="打开搜索">' +
-            SC.icon.search + '<span>搜索</span>' +
+          '<button class="ios-search-btn" id="global-search-btn" type="button" aria-label="打开全站搜索（快捷键 ' + kbd + '）">' +
+            SC.icon.search + '<span>搜索</span><kbd class="search-kbd" aria-hidden="true">' + kbd + '</kbd>' +
           '</button>' +
         '</div>' +
       '</div>';
+  }
+
+  /* ---------- 移动端底部标签栏 ---------- */
+  function buildTabbar() {
+    if (SC.$('.mobile-tabbar')) return;
+    var page = document.body.getAttribute('data-page') || 'home';
+    var items = [
+      { id: 'home', href: 'index.html', label: '总览', icon: SC.icon.home },
+      { id: 'ships', href: 'ships.html', label: '飞船', icon: SC.icon.ship },
+      { id: 'components', href: 'components.html', label: '配件', icon: SC.icon.guide },
+      { id: 'systems', href: 'systems.html', label: '星系', icon: SC.icon.orbit }
+    ];
+    var bar = document.createElement('nav');
+    bar.className = 'mobile-tabbar';
+    bar.setAttribute('aria-label', '移动端主导航');
+    bar.innerHTML = items.map(function (item) {
+      var current = page === item.id;
+      return '<a href="' + item.href + '" class="mobile-tab' + (current ? ' active' : '') + '"' + (current ? ' aria-current="page"' : '') + '>' +
+        item.icon + '<span>' + item.label + '</span></a>';
+    }).join('');
+    document.body.appendChild(bar);
   }
 
   /* ---------- 页脚 ---------- */
   function buildFooter() {
     var host = SC.$('#site-footer');
     if (!host) return;
+    var year = new Date().getFullYear();
     host.className = 'ios-footer';
     host.innerHTML =
       '<div class="ios-footer-inner">' +
         '<div class="ios-footer-brand">' +
           '<a class="ios-brand" href="index.html">' + brandMark() + '<span class="ios-brand-name">公民导航</span></a>' +
-          '<p>飞船价格、性能参数、星系航图与地点设施资料。非官方粉丝站点，与 Cloud Imperium Games 无隶属或合作关系。</p>' +
+          '<p>飞船价格、性能参数、星系航图与地点设施资料。非官方粉丝站点，与 Cloud Imperium Games 无隶属或合作关系；游戏素材版权归其权利人所有。</p>' +
         '</div>' +
         '<div class="ios-footer-col">' +
           '<h4>数据库</h4>' +
@@ -398,20 +446,128 @@
         '</div>' +
       '</div>' +
       '<div class="ios-footer-bottom">' +
-        '<span>© 2026 公民导航 CITIZEN NAV · 非官方玩家资料站</span>' +
+        '<span>© ' + year + ' 公民导航 CITIZEN NAV · 非官方玩家资料站 · 数据版本 Alpha 4.10.3</span>' +
+        '<span class="ios-footer-links"><a href="about.html">关于与数据来源</a><a href="about.html#privacy">隐私与免责声明</a></span>' +
       '</div>';
   }
 
-  /* 桌面端提示：不做移动版，只在窄屏说明 */
-  if (window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
-    var notice = document.createElement('div');
-    notice.className = 'desktop-notice';
-    notice.textContent = '本站按桌面端设计，请使用电脑浏览器访问以获得完整星图与数据表。';
-    document.body.appendChild(notice);
+  /* ---------- 通用提示 / 回到顶部 ---------- */
+  SC.toast = function (msg) {
+    var el = document.getElementById('sc-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'sc-toast';
+      el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  };
+
+  function initBackToTop() {
+    if (SC.$('.back-to-top')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'back-to-top';
+    btn.setAttribute('aria-label', '回到页面顶部');
+    btn.innerHTML = '回到顶部 ↑';
+    document.body.appendChild(btn);
+    function toggle() { btn.classList.toggle('show', window.scrollY > 700); }
+    window.addEventListener('scroll', toggle, { passive: true });
+    toggle();
+    btn.addEventListener('click', function () {
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    });
   }
+
+  /* ---------- 加载失败兜底提示 ---------- */
+  function initFailureNotice() {
+    var shown = false;
+    function show() {
+      if (shown) return;
+      shown = true;
+      var el = document.createElement('div');
+      el.className = 'boot-error';
+      el.setAttribute('role', 'alert');
+      el.innerHTML = '<span>部分数据加载失败，页面内容可能不完整。</span><button type="button">重新加载</button>';
+      el.querySelector('button').addEventListener('click', function () { window.location.reload(); });
+      document.body.appendChild(el);
+    }
+    window.addEventListener('error', function (event) {
+      var target = event && event.target;
+      if (target && target.tagName === 'SCRIPT') show();
+    }, true);
+    window.addEventListener('offline', function () { SC.toast('网络已断开，部分图片可能无法加载'); });
+    function checkCoreData() {
+      if (Array.isArray(window.__SC_EARLY) && window.__SC_EARLY.length) show();
+      if (!SC.ships.length || !SC.systems.length || !SC.locations.length) show();
+      if (!window.SC_SHOPS || !window.SC_SHOPS.locations) show();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkCoreData);
+    else checkCoreData();
+  }
+  initFailureNotice();
 
   /* ---------- 搜索 ---------- */
   var searchState = { index: 0, items: [], lastFocus: null };
+
+  function foldText(value) {
+    return String(value == null ? '' : value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /* 常见同义叫法：让“量子引擎 / 动力装置 / 鱼雷”等口语词也能命中对应配件类别。 */
+  var SEARCH_TYPE_ALIASES = {
+    power: '动力装置 发电机 电源',
+    shield: '护盾 护盾发生器',
+    cooler: '冷却器 散热',
+    quantum: '量子引擎 量子驱动器',
+    weapon: '武器 舰炮 机炮 激光 速射炮 加农炮',
+    missile: '导弹 鱼雷',
+    missilelauncher: '导弹发射器 导弹架',
+    bomb: '炸弹',
+    radar: '雷达 扫描',
+    fueltank: '燃料箱 油箱',
+    fuelintake: '燃料进气口 进气口',
+    qig: '量子拦截器 拦截',
+    emp: 'emp 电磁脉冲',
+    turret: '炮塔',
+    tractor: '牵引光束 牵引',
+    mining: '采矿激光 采矿',
+    salvage: '打捞模块 打捞'
+  };
+
+  /* 首页与飞船页不加载完整配件库；首次打开全站搜索时按需载入搜索索引。 */
+  var searchDataState = { status: 'idle', queue: [] };
+  function ensureSearchData(callback) {
+    var lazy = Array.isArray(window.SC_SEARCH_LAZY) ? window.SC_SEARCH_LAZY : [];
+    if (!lazy.length || searchDataState.status === 'ready') {
+      if (callback) callback();
+      return;
+    }
+    if (callback) searchDataState.queue.push(callback);
+    if (searchDataState.status === 'loading') return;
+    searchDataState.status = 'loading';
+    var index = 0;
+    function flush() {
+      searchDataState.status = 'ready';
+      var callbacks = searchDataState.queue.splice(0);
+      callbacks.forEach(function (fn) { try { fn(); } catch (e) {} });
+    }
+    (function next() {
+      if (index >= lazy.length) { flush(); return; }
+      var script = document.createElement('script');
+      script.src = lazy[index++];
+      script.async = false;
+      script.onload = next;
+      script.onerror = flush;
+      document.head.appendChild(script);
+    })();
+  }
 
   function buildSearch() {
     if (SC.$('#search-overlay')) return;
@@ -438,10 +594,10 @@
     var cancel = SC.$('#search-cancel');
 
     function render() {
-      var q = input.value.trim().toLowerCase();
+      var q = foldText(input.value.trim());
       var ships = SC.ships.filter(function (s) {
         if (!q) return ['avenger-titan', 'cutlass-black', 'carrack', 'prospector', 'gladius', 'andromeda'].indexOf(s.id) !== -1;
-        var hay = [s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s)].join(' ').toLowerCase();
+        var hay = foldText([s.name, s.cn, s.maker, SC.manuName(s.maker), s.role, (s.tags || []).join(' '), SC.shipBlurb(s)].join(' '));
         return hay.indexOf(q) !== -1;
       }).slice(0, q ? 7 : 4);
 
@@ -449,7 +605,7 @@
         if (SC.isHiddenLocation && SC.isHiddenLocation(l.id)) return false;
         if (!q) return ['area18', 'new-babbage', 'grim-hex', 'checkmate', 'yela', 'pyro-i'].indexOf(l.id) !== -1;
         var story = window.SC_STORIES && SC_STORIES[l.id];
-        var hay = [l.name, l.cn, SC.zhName(l), l.parent, SC.zhParent(l.parent), l.desc, story && story.tagline, SC.typeLabels[l.type], (SC.systemById(l.system) || {}).name].join(' ').toLowerCase();
+        var hay = foldText([l.name, l.cn, SC.zhName(l), l.parent, SC.zhParent(l.parent), l.desc, story && story.tagline, SC.typeLabels[l.type], (SC.systemById(l.system) || {}).name].join(' '));
         return hay.indexOf(q) !== -1;
       }).slice(0, q ? 7 : 4);
 
@@ -457,7 +613,7 @@
       var comps = (window.SC_COMPONENT_SEARCH || []).filter(function (c) {
         if (!q) return false;
         var label = c.type === 'weapon' && SC.weaponName ? SC.weaponName(c.en) : c.name;
-        var hay = [c.name, c.en, c.manu, SC.manuName(c.manu), c.typeLabel, c.grade, c.itemClass, c.acquisition, c.sold === false ? '商店无售' : '商店有售', label].join(' ').toLowerCase();
+        var hay = foldText([c.name, c.en, c.manu, SC.manuName(c.manu), c.typeLabel, SEARCH_TYPE_ALIASES[c.type] || '', c.grade, c.itemClass, c.acquisition, c.sold === false ? '商店无售' : '商店有售', label].join(' '));
         if (hay.indexOf(q) === -1) return false;
         var key = [c.type, c.name, c.en, c.size, c.grade, c.manu].join('|');
         if (seenComponents[key]) return false;
@@ -508,7 +664,7 @@
         });
       }
 
-      if (!html) html = '<div class="search-empty">没有找到匹配的飞船、地点或配件。<br>试试英文名、制造商或星系名。</div>';
+      if (!html) html = '<div class="search-empty"><b>没有找到匹配结果</b><span>试试英文名、制造商、星系名或配件类别，例如“角斗士”“量子引擎”“派罗”。</span></div>';
       results.innerHTML = html;
       searchState.index = 0;
 
@@ -542,6 +698,9 @@
       document.body.classList.add('search-open');
       input.value = '';
       render();
+      if (searchDataState.status !== 'ready') {
+        ensureSearchData(function () { if (!el.hidden) render(); });
+      }
       setTimeout(function () { input.focus(); }, 30);
     }
 
@@ -875,6 +1034,7 @@
   /* ---------- 启动 ---------- */
   function init() {
     buildHeader();
+    buildTabbar();
     buildFooter();
     buildSearch();
     initStarfield();
@@ -883,6 +1043,7 @@
     enhanceTables();
     SC.enhanceSelects();
     initReveal();
+    initBackToTop();
     if (typeof SC.afterChromeReady === 'function') SC.afterChromeReady();
   }
 

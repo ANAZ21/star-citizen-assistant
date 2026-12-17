@@ -21,6 +21,16 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   };
+  var fold = function (value) {
+    return String(value == null ? '' : value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  };
+  var TYPE_ALIASES = {
+    power: '动力装置 发电机 电源', shield: '护盾 护盾发生器', cooler: '冷却器 散热',
+    quantum: '量子引擎 量子驱动器', weapon: '武器 舰炮 机炮 激光', missile: '导弹 鱼雷',
+    missilelauncher: '导弹发射器 导弹架', bomb: '炸弹', radar: '雷达 扫描',
+    fueltank: '燃料箱 油箱', fuelintake: '燃料进气口 进气口', qig: '量子拦截器 拦截',
+    emp: 'emp 电磁脉冲', turret: '炮塔', tractor: '牵引光束 牵引', mining: '采矿激光 采矿', salvage: '打捞模块 打捞'
+  };
   var fmt = function (value, digits) {
     if (value == null || value === '') return '—';
     return Number(value).toLocaleString('en-US', { maximumFractionDigits: digits == null ? 1 : digits });
@@ -226,7 +236,7 @@
   }
 
   function filtered() {
-    var q = state.q.trim().toLowerCase();
+    var q = fold(state.q.trim());
     var list = items.filter(function (item) {
       if (state.type !== 'all' && item.type !== state.type) return false;
       if (state.size !== 'all' && String(item.size) !== String(state.size)) return false;
@@ -236,9 +246,9 @@
       if (state.sale === 'unsold' && (item.shops || []).length) return false;
       if (weaponTypes[state.type] && state.weaponKind !== 'all' && weaponKind(item) !== state.weaponKind) return false;
       if (!q) return true;
-      var hay = [item.name, item.en, item.manu, manuLabel(item.manu), item.itemClass, classLabel(item.itemClass), typeLabel(item.type)]
-        .concat((item.shops || []).map(function (shop) { return [shop.loc, shop.site, shop.shop, shopName(shop.shop)].join(' '); }))
-        .join(' ').toLowerCase();
+      var hay = fold([item.name, item.en, item.manu, manuLabel(item.manu), item.itemClass, classLabel(item.itemClass), typeLabel(item.type), TYPE_ALIASES[item.type] || '', item.grade, item.acquisition, weaponTypes[item.type] ? weaponKind(item) : '']
+        .concat((item.shops || []).map(function (shop) { return [shop.loc, locationName(shop.locId), shop.site, shop.shop, shopName(shop.shop)].join(' '); }))
+        .join(' '));
       return hay.indexOf(q) !== -1;
     });
 
@@ -381,7 +391,7 @@
 
     els.count.textContent = '共 ' + items.length + ' 件 · 当前 ' + list.length + ' 件';
     if (!visible.length) {
-      els.grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><b>没有匹配的配件</b>调整类别、尺寸或搜索词。</div>';
+      els.grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><b>没有匹配的配件</b>调整类别、尺寸或搜索词。<br><button class="btn-small" type="button" data-empty-reset style="margin-top:14px">清空筛选</button></div>';
     } else {
       var lastType = '';
       var cards = [];
@@ -424,6 +434,12 @@
     try { window.history.replaceState({}, '', url.pathname + (url.search || '') + url.hash); } catch (e) {}
   }
 
+  function setComponentParam(id) {
+    var url = new URL(window.location.href);
+    if (id) url.searchParams.set('component', id); else url.searchParams.delete('component');
+    try { window.history.replaceState({}, '', url.pathname + (url.search || '') + url.hash); } catch (e) {}
+  }
+
   function openDetail(id) {
     var item = items.filter(function (entry) { return entry.id === id; })[0];
     if (!item) return;
@@ -455,6 +471,7 @@
       '<p class="component-modal-note">价格为 CStone Universal Item Finder 社区记录，单位 aUEC；DPS 与获取方式来自 Star Citizen Wiki API。库存、价格与性能可能随版本变动。' + (item.type === 'quantum' ? ' 量子速度按 CStone 原始 DriveSpeed 换算为 km/s。' : '') + (shops.some(isAggregate) ? ' 标记为区域汇总的购买点未在星图中细分到具体站点。' : '') + '</p>';
 
     els.inner.querySelector('[data-component-close]').addEventListener('click', closeDetail);
+    setComponentParam(item.id);
     if (!els.dialog.open) {
       els.dialog.showModal();
       els.inner.scrollTop = 0;
@@ -467,6 +484,7 @@
   function closeDetail() {
     if (els.dialog.open) els.dialog.close();
     document.body.classList.remove('modal-open');
+    setComponentParam(null);
   }
 
   function initHeroSlides() {
@@ -474,13 +492,16 @@
     var hosts = [document.getElementById('components-hero-media'), document.getElementById('component-showcase')].filter(Boolean);
     if (!hosts.length || !slides.length) return;
     hosts.forEach(function (host) {
-      host.innerHTML = slides.map(function (src, i) { return '<img src="' + esc(src) + '" alt="" class="' + (i === 0 ? 'active' : '') + '"' + (i === 0 ? '' : ' loading="lazy"') + ' decoding="async">'; }).join('');
+      host.innerHTML = slides.map(function (src, i) {
+        return '<img ' + (i === 0 ? 'src="' + esc(src) + '"' : 'data-src="' + esc(src) + '"') + ' alt="" class="' + (i === 0 ? 'active' : '') + '"' + (i === 0 ? ' fetchpriority="high"' : '') + ' decoding="async">';
+      }).join('');
     });
     var groups = hosts.map(function (host) { return Array.prototype.slice.call(host.querySelectorAll('img')); });
     var max = Math.max.apply(null, groups.map(function (imgs) { return imgs.length; }));
     var hero = document.querySelector('.components-hero');
     if (hero) {
       hero.addEventListener('mousemove', function (event) {
+        if (event.pointerType === 'touch') return;
         var r = hero.getBoundingClientRect();
         var x = (event.clientX - r.left) / r.width - 0.5;
         var y = (event.clientY - r.top) / r.height - 0.5;
@@ -494,13 +515,34 @@
     }
     if (max < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var index = 0;
-    setInterval(function () {
-      var previous = index;
-      index = (index + 1) % max;
+    function advance() {
+      var next = (index + 1) % max;
+      var ready = groups.every(function (imgs) { return !imgs[next] || imgs[next].getAttribute('src'); });
+      var reveal = function () {
+        var previous = index;
+        index = next;
+        groups.forEach(function (imgs) {
+          if (imgs[previous]) imgs[previous].classList.remove('active');
+          if (imgs[index]) imgs[index].classList.add('active');
+        });
+      };
+      if (ready) { reveal(); return; }
+      var pending = 0;
+      var finished = false;
+      var done = function () { pending -= 1; if (pending <= 0 && !finished) { finished = true; reveal(); } };
       groups.forEach(function (imgs) {
-        if (imgs[previous]) imgs[previous].classList.remove('active');
-        if (imgs[index]) imgs[index].classList.add('active');
+        var img = imgs[next];
+        if (!img || img.getAttribute('src')) return;
+        pending += 1;
+        img.onload = done;
+        img.onerror = done;
+        img.src = img.getAttribute('data-src');
       });
+      if (pending === 0) reveal();
+    }
+    setInterval(function () {
+      if (document.hidden) return;
+      advance();
     }, 7000);
   }
 
@@ -605,17 +647,24 @@
       else if (value === 'next') state.page = Math.min(pages, state.page + 1);
       else state.page = Number(value);
       render();
+      /* 翻页后回到列表顶部，移动端不必手动往回滚。 */
+      if (els.tabs && window.scrollY > els.tabs.getBoundingClientRect().top + window.scrollY) {
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: els.tabs.getBoundingClientRect().top + window.scrollY - 72, behavior: reduced ? 'auto' : 'smooth' });
+      }
     });
 
     els.grid.addEventListener('click', function (event) {
       if (event.target.closest('a')) return;
+      if (event.target.closest('[data-empty-reset]')) { els.reset.click(); return; }
       var card = event.target.closest('[data-component]');
       if (card) openDetail(card.getAttribute('data-component'));
     });
     els.grid.addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.target.closest('a, button')) return;
       var card = event.target.closest('[data-component]');
-      if (!card || event.target.closest('a')) return;
+      if (!card) return;
       event.preventDefault();
       openDetail(card.getAttribute('data-component'));
     });
@@ -623,7 +672,10 @@
     els.dialog.addEventListener('click', function (event) {
       if (event.target === els.dialog) closeDetail();
     });
-    els.dialog.addEventListener('close', function () { document.body.classList.remove('modal-open'); });
+    els.dialog.addEventListener('close', function () {
+      document.body.classList.remove('modal-open');
+      setComponentParam(null);
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

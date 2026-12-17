@@ -2,7 +2,15 @@
    MOBIGLAS · System Atlas + location index
    ========================================================= */
 
-import * as THREE from '../vendor/three.module.min.js';
+/* Three.js 在星图组件进入视口后才按需载入，不占用页面首屏脚本与带宽。 */
+let THREE = null;
+let threePromise = null;
+function loadThree() {
+  if (!threePromise) {
+    threePromise = import('../vendor/three.module.min.js').then((mod) => { THREE = mod; return mod; });
+  }
+  return threePromise;
+}
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -38,23 +46,24 @@ const systemById = (id) => SC.systems.find((system) => system.id === id);
 const storyFor = (loc) => (window.SC_STORIES && SC_STORIES[loc.id]) || null;
 const locationMedia = (loc) => (window.SC_LOCATION_MEDIA && SC_LOCATION_MEDIA[loc.id]) || null;
 
+/* 全景球体使用 1024×512 的轻量贴图；聚焦行星后再按需载入 2K 细节贴图。 */
 const PLANET_TEXTURES = {
-  hurston: 'assets/img/planets/hurston.webp',
-  crusader: 'assets/img/planets/crusader.webp',
-  arccorp: 'assets/img/planets/arccorp.webp',
-  microtech: 'assets/img/planets/microtech.webp',
-  'pyro-i': 'assets/img/planets/pyro-i.webp',
-  monox: 'assets/img/planets/monox.webp',
-  bloom: 'assets/img/planets/bloom.webp',
-  fairo: 'assets/img/planets/fairo.webp',
-  fuego: 'assets/img/planets/fuego.webp',
-  terminus: 'assets/img/planets/terminus.webp',
-  delamar: 'assets/img/planets/delamar.webp'
+  hurston: 'assets/img/planets/hurston-1k.webp',
+  crusader: 'assets/img/planets/crusader-1k.webp',
+  arccorp: 'assets/img/planets/arccorp-1k.webp',
+  microtech: 'assets/img/planets/microtech-1k.webp',
+  'pyro-i': 'assets/img/planets/pyro-i-1k.webp',
+  monox: 'assets/img/planets/monox-1k.webp',
+  bloom: 'assets/img/planets/bloom-1k.webp',
+  fairo: 'assets/img/planets/fairo-1k.webp',
+  fuego: 'assets/img/planets/fuego-1k.webp',
+  terminus: 'assets/img/planets/terminus-1k.webp',
+  delamar: 'assets/img/planets/delamar-1k.webp'
 };
 
 const MOON_TEXTURES = window.SC_MOON_TEXTURES || {};
 const PLANET_DETAIL = window.SC_PLANET_DETAIL || {};
-const STAR_TEXTURE = 'assets/img/systems/star.webp';
+const STAR_TEXTURE = 'assets/img/systems/star-1k.webp';
 
 const state = {
   system: 'stanton',
@@ -91,8 +100,8 @@ const atlasState = {
   expandTimer: null,
   expandBackdrop: null,
   detailId: null,
-  target: new THREE.Vector3(),
-  targetGoal: new THREE.Vector3(),
+  target: null,
+  targetGoal: null,
   layout: null,
   labels: {}
 };
@@ -109,7 +118,10 @@ let textures = {};
 let detailTextures = {};
 let cityIconTexture = null;
 let raycaster = null;
-let pointer = new THREE.Vector2();
+let pointer = null;
+let textureLoader = null;
+let textureLoading = {};
+let starFallbackTexture = null;
 let atlasW = 1;
 let atlasH = 1;
 let lastFrame = 0;
@@ -120,7 +132,6 @@ let zoomAnchorTimer = null;
 let atlasClickTimer = null;
 let suppressClick = false;
 let lastHoverPick = 0;
-let texturesReady = false;
 let fillLight = null;
 let ambientLight = null;
 
@@ -567,7 +578,7 @@ function buildSystem(systemId) {
   const glowTexture = makeGlowTexture();
   if (!cityIconTexture) cityIconTexture = makeCityIconTexture();
   const pyro = systemId === 'pyro';
-  const starUniforms = { uMap: { value: textures.sun || null }, uTime: { value: 0 } };
+  const starUniforms = { uMap: { value: textures.sun || starFallbackTexture || null }, uTime: { value: 0 } };
   const star = new THREE.Mesh(
     new THREE.SphereGeometry(7.2, 72, 48),
     new THREE.ShaderMaterial({
@@ -701,6 +712,53 @@ function buildSystem(systemId) {
 
   layout.nodes.forEach((node) => { if (!atlasState.labels[node.id]) createLabel(node); });
   updateLabelVisibility();
+  requestSystemTextures(layout);
+}
+
+/* ---------- 贴图按系统按需加载：先显示几何体，贴图到达后逐张替换 ---------- */
+function applyTextureToNodes(id, texture) {
+  if (id === 'sun') {
+    if (systemGroup && systemGroup.userData.starUniforms) systemGroup.userData.starUniforms.uMap.value = texture;
+    return;
+  }
+  if (!atlasState.layout) return;
+  atlasState.layout.nodes.forEach((node) => {
+    if (node.loc.id !== id) return;
+    const mesh = node.mesh;
+    if (mesh && mesh.material && mesh.material.isMeshStandardMaterial) {
+      mesh.material.map = texture;
+      mesh.material.color.set(0xffffff);
+      mesh.material.needsUpdate = true;
+      node.baseMap = texture;
+    }
+  });
+}
+
+function loadTexture(id, src) {
+  if (!src || textures[id] || textureLoading[id] || !THREE) return;
+  textureLoading[id] = true;
+  if (!textureLoader) textureLoader = new THREE.TextureLoader();
+  textureLoader.load(src, (texture) => {
+    delete textureLoading[id];
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = renderer ? Math.min(renderer.capabilities.getMaxAnisotropy(), 4) : 1;
+    textures[id] = texture;
+    applyTextureToNodes(id, texture);
+  }, undefined, () => { delete textureLoading[id]; });
+}
+
+function requestSystemTextures(layout) {
+  loadTexture('sun', STAR_TEXTURE);
+  const moons = [];
+  layout.nodes.forEach((node) => {
+    const id = node.loc.id;
+    if (node.loc.type === 'planet' && PLANET_TEXTURES[id]) loadTexture(id, PLANET_TEXTURES[id]);
+    else if (node.loc.type === 'moon' && MOON_TEXTURES[id]) moons.push([id, MOON_TEXTURES[id]]);
+  });
+  /* 卫星贴图晚一点载入，把首屏带宽优先让给太阳与行星。 */
+  window.setTimeout(() => {
+    if (atlasState.layout === layout) moons.forEach(([id, src]) => loadTexture(id, src));
+  }, 700);
 }
 
 function createLabel(node) {
@@ -727,7 +785,9 @@ function createLabel(node) {
 function updateLabelVisibility() {
   if (!atlasState.layout) return;
   const distance = atlasState.distance;
-  const level = distance < 54 ? 4 : distance < 78 ? 3 : distance < 103 ? 2 : 1;
+  const compact = atlasW < 620;
+  const baseLevel = distance < 54 ? 4 : distance < 78 ? 3 : distance < 103 ? 2 : 1;
+  const level = compact ? Math.max(1, baseLevel - 1) : baseLevel;
   const focus = atlasState.focus;
   atlasState.layout.nodes.forEach((node) => {
     const label = atlasState.labels[node.id];
@@ -735,7 +795,7 @@ function updateLabelVisibility() {
     const visible = focus
       ? (!!(node.host && node.host.id === focus) && !atlasState.dragging && !atlasState.auto)
       : (atlasState.selected === node.id || atlasState.hover === node.id
-        || (node.loc.type === 'station' && node.shop)
+        || (!compact && node.loc.type === 'station' && node.shop)
         || node.priority <= level);
     label.classList.toggle('show', visible);
     label.classList.toggle('hidden', !visible);
@@ -1221,14 +1281,45 @@ function toggleFullscreen(force) {
 function bindAtlas() {
   const canvas = renderer.domElement;
   canvas.style.cursor = 'grab';
+  canvas.style.touchAction = 'none';
+  const activePointers = new Map();
+  let pinchStart = null;
+  function pinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    clearTimeout(atlasClickTimer);
+    atlasClickTimer = null;
+    if (activePointers.size === 2) {
+      atlasState.tween = null;
+      atlasState.dragging = null;
+      atlasState.auto = false;
+      updateAutoButton();
+      pinchStart = { dist: Math.max(pinchDistance(), 1), distance: atlasState.distanceGoal };
+      suppressClick = true;
+      return;
+    }
+    if (activePointers.size > 2) return;
     atlasState.tween = null;
     atlasState.dragging = { x: event.clientX, y: event.clientY, yaw: atlasState.yaw, pitch: atlasState.pitch, moved: false, captured: false };
     if (atlasState.focus) updateLabelVisibility();
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (activePointers.has(event.pointerId)) activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinchStart && activePointers.size === 2) {
+      const range = zoomRange();
+      const scale = pinchStart.dist / Math.max(pinchDistance(), 1);
+      atlasState.distanceGoal = Math.max(range.min, Math.min(range.max, pinchStart.distance * scale));
+      if (atlasState.distanceGoal >= 108) atlasState.targetGoal.set(0, 0, 0);
+      suppressClick = true;
+      return;
+    }
     if (!atlasState.dragging) {
+      if (event.pointerType === 'touch') return;
       const now = performance.now();
       if (atlasState.focus || now - lastHoverPick < 80) return;
       lastHoverPick = now;
@@ -1256,14 +1347,20 @@ function bindAtlas() {
     }
     updateAutoButton();
   });
-  canvas.addEventListener('pointerleave', () => {
+  canvas.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'touch') return;
     if (atlasState.hover) {
       atlasState.hover = null;
       updateLabelVisibility();
     }
   });
   const end = (event) => {
-    if (!atlasState.dragging) return;
+    if (event.pointerId != null) activePointers.delete(event.pointerId);
+    if (activePointers.size < 2) pinchStart = null;
+    if (!atlasState.dragging) {
+      if (activePointers.size === 0) setTimeout(() => { suppressClick = false; }, 60);
+      return;
+    }
     if (atlasState.dragging.moved) suppressClick = true;
     if (atlasState.dragging.captured) {
       try { canvas.releasePointerCapture(event.pointerId); } catch (e) {}
@@ -1272,8 +1369,8 @@ function bindAtlas() {
     canvas.style.cursor = 'grab';
     updateLabelVisibility();
     updateLabelPositions();
-    if (!suppressClick) scheduleAtlasClick(event);
-    setTimeout(() => { suppressClick = false; }, 50);
+    if (!suppressClick && activePointers.size === 0) scheduleAtlasClick(event);
+    setTimeout(() => { suppressClick = false; }, 60);
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
@@ -1387,7 +1484,7 @@ function animate(t) {
   const delta = Math.min(now - (lastFrame || now), 0.05);
   lastFrame = now;
   elapsed += delta;
-  if (texturesReady && atlasState.auto && !atlasState.dragging) atlasState.yawGoal += delta * 0.012;
+  if (atlasState.auto && !atlasState.dragging) atlasState.yawGoal += delta * 0.012;
   if (atlasState.tween) {
     const tw = atlasState.tween;
     const k = Math.min(1, (now - tw.start) / tw.duration);
@@ -1448,7 +1545,17 @@ function animate(t) {
 function lerp(a, b, t) { return a + (b - a) * t; }
 
 /* ---------- atlas init ---------- */
-function initAtlas() {
+function showAtlasFallback(title, message) {
+  if (els.loading) els.loading.classList.add('done');
+  const stage = document.getElementById('atlas-stage');
+  if (!stage || stage.querySelector('.atlas-fallback')) return;
+  const fallback = document.createElement('div');
+  fallback.className = 'atlas-fallback';
+  fallback.innerHTML = '<b>' + esc(title) + '</b><span>' + esc(message) + '</span>';
+  stage.appendChild(fallback);
+}
+
+async function initAtlas() {
   els.canvas = $('#atlas-canvas');
   els.labels = $('#atlas-labels');
   els.loading = $('#atlas-loading');
@@ -1458,16 +1565,16 @@ function initAtlas() {
   labelLayer = els.labels;
 
   try {
+    await loadThree();
+  } catch (err) {
+    showAtlasFallback('三维星图暂时无法载入', '星图脚本没有加载成功，可能受网络影响。地点与商店列表仍可正常使用，稍后刷新页面可重试。');
+    return;
+  }
+
+  try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch (err) {
-    if (els.loading) els.loading.classList.add('done');
-    const stage = document.getElementById('atlas-stage');
-    if (stage && !stage.querySelector('.atlas-fallback')) {
-      const fallback = document.createElement('div');
-      fallback.className = 'atlas-fallback';
-      fallback.innerHTML = '<b>三维星图无法启动</b><span>当前浏览器或显卡未启用 WebGL。地点与商店列表仍可正常使用；开启硬件加速或更换浏览器后可查看三维星图。</span>';
-      stage.appendChild(fallback);
-    }
+    showAtlasFallback('三维星图无法启动', '当前浏览器或显卡未启用 WebGL。地点与商店列表仍可正常使用；开启硬件加速或更换浏览器后可查看三维星图。');
     return;
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
@@ -1477,6 +1584,10 @@ function initAtlas() {
   renderer.toneMappingExposure = 1.1;
   renderer.domElement.setAttribute('aria-label', '斯坦顿、派罗与尼克斯三维星系图');
   els.canvas.appendChild(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    showAtlasFallback('三维星图已暂停', '图形上下文丢失，刷新页面可恢复三维星图；地点与商店列表仍可正常使用。');
+  }, false);
   if ('IntersectionObserver' in window) {
     const viewObserver = new IntersectionObserver((entries) => {
       atlasInView = entries.some((entry) => entry.isIntersecting);
@@ -1487,6 +1598,12 @@ function initAtlas() {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(44, atlasW / atlasH, 0.1, 600);
   raycaster = new THREE.Raycaster();
+  pointer = new THREE.Vector2();
+  atlasState.target = new THREE.Vector3();
+  atlasState.targetGoal = new THREE.Vector3();
+  starFallbackTexture = new THREE.DataTexture(new Uint8Array([255, 196, 120, 255]), 1, 1, THREE.RGBAFormat);
+  starFallbackTexture.colorSpace = THREE.SRGBColorSpace;
+  starFallbackTexture.needsUpdate = true;
   scene.add(makeStarfield());
   starField = scene.children[scene.children.length - 1];
   ambientLight = new THREE.AmbientLight(0x718391, 0.95);
@@ -1503,27 +1620,32 @@ function initAtlas() {
   rim.position.set(20, -10, -24);
   scene.add(rim);
 
-  const manager = new THREE.LoadingManager();
-  manager.onLoad = () => {
-    texturesReady = true;
-    if (els.loading) els.loading.classList.add('done');
-    buildSystem(state.system);
-    updateLabelVisibility();
-  };
-  manager.onError = () => {
-    if (els.loading) els.loading.innerHTML = '<b>ATLAS TEXTURE ERROR</b><small>无法载入行星贴图</small>';
-  };
-  const loader = new THREE.TextureLoader(manager);
-  Object.entries({ sun: STAR_TEXTURE, ...PLANET_TEXTURES, ...MOON_TEXTURES }).forEach(([id, src]) => {
-    const texture = loader.load(src);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    textures[id] = texture;
-  });
-
   bindAtlas();
   resizeAtlas();
+  buildSystem(state.system);
+  if (els.loading) window.setTimeout(() => els.loading.classList.add('done'), 350);
   requestAnimationFrame(animate);
+}
+
+function scheduleAtlasInit() {
+  const stage = $('#atlas-stage');
+  if (!stage) return;
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    initAtlas().catch(() => {
+      showAtlasFallback('三维星图载入失败', '星图初始化时出现错误。地点与商店列表仍可正常使用，刷新页面可重试。');
+    });
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { io.disconnect(); start(); }
+    }, { rootMargin: '320px 0px' });
+    io.observe(stage);
+  } else {
+    window.setTimeout(start, 200);
+  }
 }
 
 /* ---------- location index ---------- */
@@ -1692,10 +1814,10 @@ function switchSystem(id, updateUrl) {
   restorePlanetDetail();
   atlasState.tween = null;
   $$('[data-system]', els.tabs).forEach((button) => button.classList.toggle('active', button.dataset.system === id));
-  if (renderer && texturesReady) buildSystem(id);
+  if (renderer) buildSystem(id);
   atlasState.focus = null;
   atlasState.yawGoal = 0.35; atlasState.pitchGoal = 0.78; atlasState.distanceGoal = 112;
-  atlasState.targetGoal.set(0, 0, 0);
+  if (atlasState.targetGoal) atlasState.targetGoal.set(0, 0, 0);
   atlasState.auto = true; updateAutoButton();
   updateFocusHud();
   const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
@@ -2087,6 +2209,13 @@ function init() {
   els.grid = $('#location-grid');
   els.dialog = $('#location-dialog');
   document.body.classList.add('systems-page');
+  const touchLike = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
+  const hintEl = $('#atlas-hint');
+  const subEl = $('.atlas-sub');
+  if (touchLike) {
+    if (hintEl) hintEl.textContent = '单指拖动旋转 · 双指捏合缩放 · 轻点行星聚焦';
+    if (subEl) subEl.textContent = '单指拖动旋转，双指捏合缩放。轻点行星聚焦，轻点商店节点查看商品与租赁。';
+  }
 
   if (els.tabs) {
     els.tabs.addEventListener('click', (event) => {
@@ -2193,27 +2322,10 @@ function init() {
   updateCount();
   renderFilters();
   renderCards();
-  initAtlas();
+  scheduleAtlasInit();
+  /* 深链 ?loc= 直接打开地点档案；其余筛选与星系切换由 openLocation 统一处理。 */
   if (params.get('loc') && SC.locationById(params.get('loc'))) {
-    const loc = SC.locationById(params.get('loc'));
-    if (loc.system !== state.system) {
-      state.system = loc.system;
-      $$('[data-system]', els.tabs).forEach((button) => button.classList.toggle('active', button.dataset.system === loc.system));
-      updateCount();
-      renderFilters();
-      renderCards();
-    }
-    setTimeout(() => {
-      const target = els.grid && els.grid.querySelector(`[data-loc="${loc.id}"]`);
-      if (!target) {
-        /* Hidden rest stops have no card; still open their shop drawer. */
-        if (typeof SC.openLocation === 'function') SC.openLocation(loc.id, false);
-        return;
-      }
-      target.classList.add('is-target');
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => target.classList.remove('is-target'), 4500);
-    }, 120);
+    openLocation(params.get('loc'), false);
   }
 }
 

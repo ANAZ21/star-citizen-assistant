@@ -1,6 +1,6 @@
 # 素材来源与许可
 
-站点页面不显示版权入口；本文件用于保留素材许可与来源记录。
+站内 `about.html` 提供面向访客的数据来源、素材版权与隐私说明；本文件保留逐项素材许可与来源记录。
 
 ## 地点实拍图
 
@@ -119,6 +119,12 @@
 ## 飞船详细参数
 
 - `assets/js/data-ship-details.js` 的尺寸、质量、护盾 HP、船体 HP、量子燃料、量子航程、机动性与 DPS 来自 Star Citizen Wiki vehicle API（Alpha 4.10.2）。
+
+## 站点性能优化后的派生文件（2026-12-17）
+
+- 行星近景贴图：`assets/img/planets/*-2k.webp`（含 `hurston-2k.webp`、`delamar-2k.webp`）由同目录对应的 4K 原图 / `hurston-surface.webp` 缩放为 2048×1024 的 WebP，用于三维星图聚焦行星时的近景贴图；原始 4K 文件保留未改动。
+- 星图全景贴图：`assets/img/planets/*-1k.webp` 与 `assets/img/systems/star-1k.webp` 由对应的 2048×1024 基础贴图缩放为 1024×512 的 WebP，用于星图总览视角；原始基础贴图保留未改动。
+- 网页字体：`assets/fonts/Rajdhani-SemiBold.woff2`、`assets/fonts/JetBrainsMono-Variable.woff2` 由同目录 TTF 子集化生成（仅保留拉丁、数字与常用符号字形），仍遵循 SIL Open Font License 1.1，许可文本保留在 `assets/fonts/`。
 
 ## 飞船尺寸来源
 

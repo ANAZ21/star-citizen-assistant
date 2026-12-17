@@ -28,9 +28,15 @@
     '600i-touring', 'a1-spirit', 'scorpius', '890-jump'
   ];
   var FEATURED_PAGE_SIZE = 8;
+  var HERO_INTERVAL = 7000;
+  var FEATURED_INTERVAL = 12000;
   var featuredPage = 0;
   var featuredTimer = null;
+  var featuredPaused = false;
   var currentHero = 0;
+  var heroImgs = [];
+  var activeHeroLayer = 0;
+  var heroPaused = false;
   var SHOP_MEDIA = {
     lorville: 'assets/img/locations/lorville.webp',
     area18: 'assets/img/locations/area18.webp',
@@ -40,21 +46,39 @@
     orbituary: 'assets/img/locations/orbituary.webp'
   };
   var heroTimer = null;
-  var heroLayers = [];
+  var heroPreloadTimer = null;
+
+  function prefersReduced() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function isSlowConnection() {
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    return !!(c && (c.saveData || /(^|-)(slow-)?2g$/.test(c.effectiveType || '')));
+  }
 
   function init() {
-    var homeShipCount = document.getElementById('hero-ship-count-home');
-    if (homeShipCount && window.SC && SC.ships) homeShipCount.textContent = SC.ships.length;
-    var componentCount = document.getElementById('hero-component-count');
-    if (componentCount && window.SC_COMPONENT_SEARCH) componentCount.textContent = SC_COMPONENT_SEARCH.length;
+    renderStats();
     initHero();
-    renderFeatured();
-    showFeaturedPage(0, false);
     initFeatured();
     renderShops();
     renderPackage();
     renderSystems();
     if (typeof SC.refreshReveal === 'function') SC.refreshReveal();
+  }
+
+  /* ---------- 数据概览 ---------- */
+  function setStat(id, value) {
+    var el = document.getElementById(id);
+    if (!el || value == null) return;
+    el.textContent = value;
+  }
+
+  function renderStats() {
+    var shops = (window.SC_SHOPS && SC_SHOPS.locations) ? Object.keys(SC_SHOPS.locations).length : 0;
+    setStat('stat-ships', SC.ships.length || '—');
+    if (Array.isArray(window.SC_COMPONENTS)) setStat('stat-components', SC_COMPONENTS.length);
+    setStat('stat-locations', SC.visibleLocations ? SC.visibleLocations().length : SC.locations.length);
+    setStat('stat-shops', shops || '—');
   }
 
   /* ---------- Hero ---------- */
@@ -76,53 +100,97 @@
   function initHero() {
     var media = document.querySelector('.cinema-media');
     if (!media) return;
-    Array.prototype.forEach.call(media.querySelectorAll('.hero-layer'), function (img) { img.remove(); });
-    HERO_SLIDES.forEach(function (slide, i) {
-      var img = document.createElement('img');
-      img.className = 'hero-layer' + (i === 0 ? ' active' : '');
-      img.src = heroSrc(slide);
-      img.alt = heroSlideTitle(slide) + (slide.type === 'ship' ? ' 飞船外观' : ' 行星地表');
-      img.decoding = 'async';
-      img.width = slide.type === 'scene' ? 2560 : 1600;
-      img.height = slide.type === 'scene' ? 1440 : 900;
-      if (i === 0) img.setAttribute('fetchpriority', 'high');
-      media.insertBefore(img, media.firstChild);
-    });
-    heroLayers = Array.prototype.slice.call(media.querySelectorAll('.hero-layer'));
-    heroLayers.reverse();
+    var layerA = document.getElementById('hero-img-a');
+    var layerB = document.getElementById('hero-img-b');
+    if (!layerA) return;
+    if (!layerB) {
+      layerB = document.createElement('img');
+      layerB.id = 'hero-img-b';
+      layerB.className = 'hero-layer';
+      layerB.alt = '';
+      layerB.decoding = 'async';
+      media.insertBefore(layerB, layerA.nextSibling);
+    }
+    heroImgs = [layerA, layerB];
+    activeHeroLayer = 0;
+    currentHero = 0;
+    var firstSrc = heroSrc(HERO_SLIDES[0]);
+    if (firstSrc && layerA.getAttribute('src') !== firstSrc) layerA.src = firstSrc;
+    layerA.classList.add('active');
+    layerB.classList.remove('active');
+    layerB.removeAttribute('src');
 
     var dots = document.getElementById('hero-dots');
-    dots.innerHTML = HERO_SLIDES.map(function (slide, i) {
-      return '<button class="cinema-dot' + (i === 0 ? ' active' : '') + '" type="button" data-hero="' + i + '" aria-label="' + SC.escapeHtml(heroSlideTitle(slide)) + '"></button>';
-    }).join('');
-    dots.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-hero]');
-      if (btn) switchHero(parseInt(btn.getAttribute('data-hero'), 10), true);
-    });
+    if (dots) {
+      dots.innerHTML = HERO_SLIDES.map(function (slide, i) {
+        return '<button class="cinema-dot' + (i === 0 ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-hero="' + i + '" aria-label="' + SC.escapeHtml(heroSlideTitle(slide)) + '"></button>';
+      }).join('');
+      dots.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hero]');
+        if (btn) switchHero(parseInt(btn.getAttribute('data-hero'), 10), true);
+      });
+    }
 
     var hero = document.getElementById('cinema-hero');
-    hero.addEventListener('mousemove', function (e) {
-      var r = hero.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5;
-      var y = (e.clientY - r.top) / r.height - 0.5;
-      hero.style.setProperty('--px', (x * 38).toFixed(2));
-      hero.style.setProperty('--py', (y * 26).toFixed(2));
-    });
-    hero.addEventListener('mouseleave', function () {
-      hero.style.setProperty('--px', '0');
-      hero.style.setProperty('--py', '0');
+    if (hero) {
+      hero.addEventListener('mousemove', function (e) {
+        if (e.pointerType === 'touch') return;
+        var r = hero.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        hero.style.setProperty('--px', (x * 38).toFixed(2));
+        hero.style.setProperty('--py', (y * 26).toFixed(2));
+      });
+      hero.addEventListener('mouseleave', function () {
+        hero.style.setProperty('--px', '0');
+        hero.style.setProperty('--py', '0');
+      });
+      hero.addEventListener('mouseenter', function () { heroPaused = true; pauseHero(); });
+      hero.addEventListener('mouseleave', function () {
+        heroPaused = false;
+        if (!hero.contains(document.activeElement)) resumeHero();
+      });
+      hero.addEventListener('focusin', function () { heroPaused = true; pauseHero(); });
+      hero.addEventListener('focusout', function (e) {
+        if (e.relatedTarget && hero.contains(e.relatedTarget)) return;
+        heroPaused = false;
+        resumeHero();
+      });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) pauseHero();
+      else if (!heroPaused) resumeHero();
     });
 
     updateHeroText(0);
     resumeHero();
   }
 
-  function switchHero(index, manual) {
-    if (index === currentHero || !heroLayers[index]) return;
-    heroLayers[currentHero].classList.remove('active');
-    heroLayers[index].classList.add('active');
+  function applyHeroImage(index) {
+    var slide = HERO_SLIDES[index];
+    if (!slide) return;
+    var src = heroSrc(slide);
+    if (!src) { currentHero = index; updateHeroText(index); return; }
+    var next = heroImgs[1 - activeHeroLayer];
+    var prev = heroImgs[activeHeroLayer];
+    if (!next) return;
+    next.src = src;
+    next.alt = heroSlideTitle(slide) + (slide.type === 'ship' ? ' 飞船外观' : ' 行星地表');
+    next.classList.add('active');
+    prev.classList.remove('active');
+    activeHeroLayer = 1 - activeHeroLayer;
     currentHero = index;
     updateHeroText(index);
+    window.setTimeout(function () {
+      if (!prev.classList.contains('active')) prev.removeAttribute('src');
+    }, 1400);
+    scheduleHeroPreload();
+  }
+
+  function switchHero(index, manual) {
+    if (index === currentHero || !HERO_SLIDES[index]) return;
+    applyHeroImage(index);
     if (manual) resumeHero();
   }
 
@@ -152,89 +220,130 @@
       if (card) card.classList.add('is-scene');
     }
     Array.prototype.forEach.call(document.querySelectorAll('.cinema-dot'), function (d, i) {
-      d.classList.toggle('active', i === index);
+      var active = i === index;
+      d.classList.toggle('active', active);
+      d.setAttribute('aria-selected', active ? 'true' : 'false');
     });
   }
 
   function pauseHero() {
     if (heroTimer) clearInterval(heroTimer);
     heroTimer = null;
-  }
-  function resumeHero() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    pauseHero();
-    heroTimer = setInterval(function () {
-      switchHero((currentHero + 1) % HERO_SLIDES.length, false);
-    }, 7000);
+    clearTimeout(heroPreloadTimer);
+    heroPreloadTimer = null;
   }
 
-  /* ---------- 统计 ---------- */
-  function renderStats() {
-    var shops = (window.SC_SHOPS && SC_SHOPS.locations) ? Object.keys(SC_SHOPS.locations).length : 0;
-    document.getElementById('stat-ships').textContent = SC.ships.length;
-    document.getElementById('stat-locations').textContent = SC.visibleLocations ? SC.visibleLocations().length : SC.locations.length;
-    document.getElementById('stat-systems').textContent = SC.systems.length;
-    document.getElementById('stat-shops').textContent = shops;
+  function scheduleHeroPreload() {
+    clearTimeout(heroPreloadTimer);
+    if (prefersReduced() || isSlowConnection()) return;
+    heroPreloadTimer = setTimeout(function () {
+      if (document.hidden) return;
+      var next = HERO_SLIDES[(currentHero + 1) % HERO_SLIDES.length];
+      var src = heroSrc(next);
+      if (src) { var img = new Image(); img.src = src; }
+    }, 1500);
+  }
+
+  function resumeHero() {
+    pauseHero();
+    if (prefersReduced() || isSlowConnection() || HERO_SLIDES.length < 2) return;
+    heroTimer = setInterval(function () {
+      if (document.hidden || heroPaused) return;
+      switchHero((currentHero + 1) % HERO_SLIDES.length, false);
+    }, HERO_INTERVAL);
+    scheduleHeroPreload();
   }
 
   /* ---------- 精选飞船 ---------- */
-  function renderFeatured() {
-    var host = document.getElementById('home-featured');
+  function featuredPages() {
+    return Math.max(1, Math.ceil(FEATURED.length / FEATURED_PAGE_SIZE));
+  }
+
+  function featuredCardMarkup(id, index) {
+    var s = SC.shipById(id);
+    if (!s) return '';
+    var media = SC.shipMedia(id) || {};
+    var src = media.card || media.hero || '';
+    var img = src
+      ? '<img src="' + SC.escapeHtml(src) + '" width="800" height="450" alt="' + SC.escapeHtml(s.name) + ' 飞船外观" loading="lazy" decoding="async">'
+      : '<div class="media-fallback"><strong>' + SC.escapeHtml(s.name) + '</strong></div>';
+    return '<a class="featured-card featured-enter" href="ships.html?ship=' + encodeURIComponent(id) + '" style="--i:' + (index % FEATURED_PAGE_SIZE) + '">' +
+      img +
+      '<span class="featured-price">' + (s.usd != null ? SC.fmtUSD(s.usd) : '—') + '</span>' +
+      '<span class="featured-copy"><small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small><b>' + SC.escapeHtml(s.name) + '</b><em>' + SC.escapeHtml(s.role) + '</em></span>' +
+    '</a>';
+  }
+
+  function renderFeaturedPager() {
+    var host = document.getElementById('featured-pager');
     if (!host) return;
-    host.innerHTML = FEATURED.map(function (id, index) {
-      var s = SC.shipById(id);
-      if (!s) return '';
-      var media = SC.shipMedia(id) || {};
-      var src = media.hero || media.card || '';
-      var img = src
-        ? '<img src="' + SC.escapeHtml(src) + '" width="1600" height="900" alt="' + SC.escapeHtml(s.name) + ' 飞船外观" loading="lazy" decoding="async">'
-        : '<div class="media-fallback"><strong>' + SC.escapeHtml(s.name) + '</strong></div>';
-      var page = Math.floor(index / FEATURED_PAGE_SIZE);
-      return '<a class="featured-card" href="ships.html?ship=' + id + '" data-page="' + page + '" style="--i:' + (index % FEATURED_PAGE_SIZE) + '"' + (page ? ' hidden' : '') + '>' +
-        img +
-        '<span class="featured-price">' + (s.usd != null ? SC.fmtUSD(s.usd) : '—') + '</span>' +
-        '<span class="featured-copy"><small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small><b>' + SC.escapeHtml(s.name) + '</b><em>' + SC.escapeHtml(s.role) + '</em></span>' +
-      '</a>';
-    }).join('');
+    var pages = featuredPages();
+    if (pages <= 1) { host.hidden = true; return; }
+    if (host.querySelector('.featured-pager-dots')) { updateFeaturedPager(); return; }
+    var dots = '';
+    for (var i = 0; i < pages; i++) {
+      dots += '<button type="button" class="featured-pager-dot' + (i === featuredPage ? ' active' : '') + '" data-featured-page="' + i + '" aria-label="第 ' + (i + 1) + ' 组精选飞船" aria-current="' + (i === featuredPage ? 'true' : 'false') + '"></button>';
+    }
+    host.hidden = false;
+    host.innerHTML =
+      '<button type="button" class="featured-pager-btn" data-featured-nav="prev" aria-label="上一组精选飞船">' + SC.icon.arrow + '</button>' +
+      '<div class="featured-pager-dots">' + dots + '</div>' +
+      '<button type="button" class="featured-pager-btn" data-featured-nav="next" aria-label="下一组精选飞船">' + SC.icon.arrow + '</button>' +
+      '<span class="featured-pager-count" aria-live="polite">' + (featuredPage + 1) + ' / ' + pages + '</span>';
+    if (!host.__bound) {
+      host.__bound = true;
+      host.addEventListener('click', function (e) {
+        var nav = e.target.closest('[data-featured-nav]');
+        var dot = e.target.closest('[data-featured-page]');
+        if (!nav && !dot) return;
+        var pagesCount = featuredPages();
+        var target = dot ? parseInt(dot.getAttribute('data-featured-page'), 10)
+          : (featuredPage + (nav.getAttribute('data-featured-nav') === 'next' ? 1 : -1) + pagesCount) % pagesCount;
+        showFeaturedPage(target, true);
+        if (!prefersReduced() && !isSlowConnection()) startFeaturedRotation();
+      });
+    }
+  }
+
+  function updateFeaturedPager() {
+    var host = document.getElementById('featured-pager');
+    if (!host) return;
+    Array.prototype.forEach.call(host.querySelectorAll('[data-featured-page]'), function (dot) {
+      var active = parseInt(dot.getAttribute('data-featured-page'), 10) === featuredPage;
+      dot.classList.toggle('active', active);
+      dot.setAttribute('aria-current', active ? 'true' : 'false');
+    });
+    var count = host.querySelector('.featured-pager-count');
+    if (count) count.textContent = (featuredPage + 1) + ' / ' + featuredPages();
+    var prev = host.querySelector('[data-featured-nav="prev"]');
+    if (prev) prev.querySelector('svg').style.transform = 'rotate(180deg)';
   }
 
   function showFeaturedPage(page, animate) {
     var host = document.getElementById('home-featured');
     if (!host) return;
-    featuredPage = page;
-    Array.prototype.forEach.call(host.querySelectorAll('.featured-card'), function (card) {
-      var active = parseInt(card.getAttribute('data-page'), 10) === page;
-      card.hidden = !active;
-      card.classList.remove('featured-enter');
-      if (active && animate) {
-        void card.offsetWidth;
-        card.classList.add('featured-enter');
-      }
-    });
-    preloadFeaturedPage((page + 1) % Math.ceil(FEATURED.length / FEATURED_PAGE_SIZE));
-  }
-
-  function preloadFeaturedPage(page) {
-    window.setTimeout(function () {
-      FEATURED.slice(page * FEATURED_PAGE_SIZE, (page + 1) * FEATURED_PAGE_SIZE).forEach(function (id) {
-        var media = SC.shipMedia(id) || {};
-        var src = media.hero || media.card;
-        if (src) {
-          var img = new Image();
-          img.src = src;
-        }
-      });
-    }, 1200);
+    var pages = featuredPages();
+    featuredPage = ((page % pages) + pages) % pages;
+    var start = featuredPage * FEATURED_PAGE_SIZE;
+    var html = FEATURED.slice(start, start + FEATURED_PAGE_SIZE).map(function (id, i) {
+      return featuredCardMarkup(id, i);
+    }).join('');
+    host.innerHTML = html || '<div class="empty-state"><b>暂无精选飞船</b></div>';
+    if (!animate) {
+      Array.prototype.forEach.call(host.querySelectorAll('.featured-enter'), function (card) { card.classList.remove('featured-enter'); });
+    }
+    renderFeaturedPager();
+    updateFeaturedPager();
   }
 
   function startFeaturedRotation() {
     pauseFeatured();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (FEATURED.length <= FEATURED_PAGE_SIZE) return;
+    if (prefersReduced() || isSlowConnection() || featuredPaused) return;
+    if (featuredPages() <= 1) return;
     featuredTimer = setInterval(function () {
-      var next = (featuredPage + 1) % Math.ceil(FEATURED.length / FEATURED_PAGE_SIZE);
-      showFeaturedPage(next, true);
-    }, 9000);
+      if (document.hidden || featuredPaused) return;
+      showFeaturedPage(featuredPage + 1, true);
+    }, FEATURED_INTERVAL);
   }
 
   function pauseFeatured() {
@@ -245,6 +354,16 @@
   function initFeatured() {
     var host = document.getElementById('home-featured');
     if (!host) return;
+    showFeaturedPage(0, false);
+    var section = host.closest('.section') || host;
+    section.addEventListener('mouseenter', function () { featuredPaused = true; pauseFeatured(); });
+    section.addEventListener('mouseleave', function () { featuredPaused = false; startFeaturedRotation(); });
+    section.addEventListener('focusin', function () { featuredPaused = true; pauseFeatured(); });
+    section.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && section.contains(e.relatedTarget)) return;
+      featuredPaused = false;
+      startFeaturedRotation();
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) pauseFeatured();
       else startFeaturedRotation();

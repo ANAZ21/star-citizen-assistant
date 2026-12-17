@@ -174,7 +174,7 @@ if (window.SC_LOCATION_MEDIA) {
 }
 
 if (window.SC_PLANET_DETAIL) {
-  SC_PLANET_DETAIL.delamar = 'assets/img/planets/delamar-4k.webp';
+  SC_PLANET_DETAIL.delamar = 'assets/img/planets/delamar-2k.webp';
 }
 
 if (window.SC_MEDIA && SC_MEDIA.systems) {
