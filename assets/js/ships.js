@@ -372,27 +372,27 @@
     return SC.weaponName ? SC.weaponName(name) : name;
   }
 
-  function loadoutMarkup(ship) {
+  function dossierWeapons(ship) {
     var data = loadoutData(ship);
     if (data) {
-      var cards = data.guns.map(function (gun) {
-        return '<span class="loadout-card"><small>' + gun.count + '×</small><b>S' + gun.size + '</b><em>' + SC.escapeHtml(weaponLabel(gun.name)) + '</em>' + (gun.mount ? '<i>' + SC.escapeHtml(gun.mount) + '</i>' : '') + '</span>';
+      var chips = data.guns.map(function (gun) {
+        return '<span class="ds-chip"><small>' + gun.count + '×</small><b>S' + gun.size + '</b><em>' + SC.escapeHtml(weaponLabel(gun.name)) + '</em>' + (gun.mount ? '<i>' + SC.escapeHtml(gun.mount) + '</i>' : '') + '</span>';
       });
-      cards = cards.concat(data.missiles.map(function (missile) {
-        return '<span class="loadout-card missile"><small>' + missile.count + '×</small><b>S' + missile.size + '</b><em>' + SC.escapeHtml(weaponLabel(missile.name)) + '</em><i>导弹</i></span>';
+      chips = chips.concat(data.missiles.map(function (missile) {
+        return '<span class="ds-chip missile"><small>' + missile.count + '×</small><b>S' + missile.size + '</b><em>' + SC.escapeHtml(weaponLabel(missile.name)) + '</em><i>导弹</i></span>';
       }));
-      if (cards.length) return cards.join('');
+      if (chips.length) return chips.join('');
     }
     var segments = String(ship.weapons || '').split('·').map(function (part) { return part.trim(); }).filter(Boolean);
     var fallback = segments.map(function (segment) {
       var match = segment.match(/^(\d+)×\s*(S\d+)\s*(.*)$/i);
-      if (!match) return '<span class="loadout-card"><b>' + SC.escapeHtml(segment) + '</b></span>';
-      return '<span class="loadout-card"><small>' + match[1] + '×</small><b>' + match[2].toUpperCase() + '</b><em>' + SC.escapeHtml(match[3] ? weaponLabel(match[3]) : '固定') + '</em></span>';
+      if (!match) return '<span class="ds-chip"><em>' + SC.escapeHtml(segment) + '</em></span>';
+      return '<span class="ds-chip"><small>' + match[1] + '×</small><b>' + match[2].toUpperCase() + '</b><em>' + SC.escapeHtml(match[3] ? weaponLabel(match[3]) : '固定') + '</em></span>';
     });
     if (ship.missiles && ship.missiles !== '—') {
-      fallback.push('<span class="loadout-card missile"><small>导弹</small><b>' + SC.escapeHtml(ship.missiles) + '</b></span>');
+      fallback.push('<span class="ds-chip missile"><small>导弹</small><em>' + SC.escapeHtml(ship.missiles) + '</em></span>');
     }
-    return fallback.length ? fallback.join('') : '<span class="muted-line">暂无武装记录</span>';
+    return fallback.length ? fallback.join('') : '<span class="ds-muted">暂无武装记录</span>';
   }
 
   function loadoutSummary(ship) {
@@ -497,25 +497,40 @@
     var status = statusClass(ship.status);
     var sh = shop(ship.id);
     var minBuy = sh.buy[0] ? sh.buy[0].price : ship.auec;
-    var rows = shipSpecRows(ship).map(function (row) {
-      var cls = row[2] ? 'wide' : (row[0] === '外形尺寸' ? 'dim' : '');
-      return '<div' + (cls ? ' class="' + cls + '"' : '') + '><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
-    }).join('');
-    return '<article class="ship-card ship-hud reveal' + (selected ? ' selected' : '') + '" data-id="' + ship.id + '" style="--i:' + (index % 6) + '">' +
-      '<div class="ship-media">' + shipImage(ship, 'card') +
-        '<div class="ship-hud-grid"></div><div class="ship-hud-scan"></div>' +
-        '<div class="ship-hud-reticle"><i></i><i></i><i></i><i></i></div>' +
-        '<div class="ship-hud-top"><span>SHIP DOSSIER // ' + String(index + 1).padStart(3, '0') + '</span><span>舰级 // ' + sizeLabel(ship.size) + '</span></div>' +
-        '<div class="ship-media-actions">' +
-          '<button class="icon-btn fav' + (fav ? ' on' : '') + '" type="button" data-action="fav" data-id="' + ship.id + '" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="' + (fav ? '取消收藏 ' : '收藏 ') + SC.escapeHtml(ship.name) + '">' + SC.favIcon(fav) + '</button>' +
-          '<button class="icon-btn compare' + (selected ? ' on' : '') + '" type="button" data-action="compare" data-id="' + ship.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="' + (selected ? '移出对比 ' : '加入对比 ') + SC.escapeHtml(ship.name) + '">' + (selected ? SC.icon.check : SC.icon.plus) + '</button>' +
+    var detail = shipDetails(ship);
+    var cargo = detail.cargo != null ? detail.cargo : ship.cargo;
+    var topSpeed = detail.max || ship.max;
+    var shieldHp = detail.shieldHp || ship.shieldHp;
+    var dps = pilotDps(ship, detail);
+    function figure(label, value, unit) {
+      var missing = value == null || value === '' || value === 0;
+      return '<div class="sc-fig"><dt>' + label + '</dt><dd>' + (missing ? '<span class="sc-na">—</span>' : SC.fmtNumber(value) + '<small>' + (unit || '') + '</small>') + '</dd></div>';
+    }
+    var shieldFig = shieldHp
+      ? figure('护盾', shieldHp, 'HP')
+      : '<div class="sc-fig"><dt>护盾</dt><dd><span class="sc-na">' + SC.escapeHtml(ship.shield || '—') + '</span></dd></div>';
+    return '<article class="ship-card reveal' + (selected ? ' selected' : '') + '" data-id="' + ship.id + '" style="--i:' + (index % 6) + '">' +
+      '<div class="sc-media">' +
+        shipImage(ship, 'card') +
+        '<div class="sc-shade"></div>' +
+        '<span class="sc-status ' + status + '">' + SC.escapeHtml(ship.status) + '</span>' +
+        '<div class="sc-actions">' +
+          '<button class="sc-action fav' + (fav ? ' on' : '') + '" type="button" data-action="fav" data-id="' + ship.id + '" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="' + (fav ? '取消收藏 ' : '收藏 ') + SC.escapeHtml(ship.name) + '">' + SC.favIcon(fav) + '</button>' +
+          '<button class="sc-action compare' + (selected ? ' on' : '') + '" type="button" data-action="compare" data-id="' + ship.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="' + (selected ? '移出对比 ' : '加入对比 ') + SC.escapeHtml(ship.name) + '">' + (selected ? SC.icon.check : SC.icon.plus) + '</button>' +
         '</div>' +
+        '<div class="sc-heading">' +
+          '<span class="sc-maker">' + SC.escapeHtml(SC.manuName(ship.maker)) + '</span>' +
+          '<h3 class="sc-name">' + SC.escapeHtml(ship.name) + (ship.cn && ship.cn !== ship.name ? '<em>' + SC.escapeHtml(ship.cn) + '</em>' : '') + '</h3>' +
+        '</div>' +
+        '<span class="sc-usd">' + (ship.usd != null ? SC.fmtUSD(ship.usd) : '—') + '</span>' +
       '</div>' +
-      '<div class="ship-content">' +
-        '<div class="ship-head"><div><small>' + SC.escapeHtml(SC.manuName(ship.maker)) + '</small><h3 class="ship-name">' + SC.escapeHtml(ship.name) + (ship.cn && ship.cn !== ship.name ? '<em>' + SC.escapeHtml(ship.cn) + '</em>' : '') + '</h3></div><span class="ship-price">' + (ship.usd != null ? SC.fmtUSD(ship.usd) : '—') + '</span></div>' +
-        '<div class="ship-role">用途 ' + SC.escapeHtml(ship.role) + ' · 状态 <span class="' + status + '">' + SC.escapeHtml(ship.status) + '</span></div>' +
-        '<dl class="ship-specs">' + rows + '</dl>' +
-        '<div class="ship-foot"><div><small>aUEC REFERENCE</small><b>' + (minBuy ? SC.fmtNumber(minBuy) : '—') + '</b></div><button class="card-open" type="button" data-action="open">查看档案 ' + SC.icon.arrow + '</button></div>' +
+      '<div class="sc-body">' +
+        '<div class="sc-meta"><span>' + SC.escapeHtml(ship.role) + '</span><i></i><span>' + sizeLabel(ship.size) + '</span><i></i><span>乘员 ' + SC.escapeHtml(crewText(ship, detail)) + '</span></div>' +
+        '<dl class="sc-figs">' + figure('货舱', cargo, 'SCU') + figure('极速', topSpeed, 'm/s') + shieldFig + figure('飞行员 DPS', dps, '') + '</dl>' +
+        '<div class="sc-foot">' +
+          '<div class="sc-auec"><small>aUEC 参考价</small><b>' + (minBuy ? SC.fmtNumber(minBuy) : '<span class="is-empty">—</span>') + '</b></div>' +
+          '<button class="sc-open" type="button" data-action="open" aria-label="查看 ' + SC.escapeHtml(ship.name) + ' 档案">查看档案 ' + SC.icon.arrow + '</button>' +
+        '</div>' +
       '</div>' +
     '</article>';
   }
@@ -552,7 +567,7 @@
     return INTERNAL_COMPONENT_ZH[name] || (SC.weaponName ? SC.weaponName(name) : name);
   }
 
-  function componentMarkup(ship) {
+  function dossierComponents(ship) {
     var components = shipDetails(ship).components || [];
     var seen = {};
     var rows = components.filter(function (component) {
@@ -563,37 +578,55 @@
       return true;
     }).map(function (component) {
       var size = component.size ? 'S' + component.size : '—';
-      var count = component.mounts > 1 ? ' ×' + component.mounts : '';
-      return '<div class="component-row"><span>' + COMPONENT_LABELS[component.type] + '</span><b>' + SC.escapeHtml(componentName(component.name)) + '</b><small>' + size + count + '</small></div>';
+      var count = component.mounts > 1 ? '×' + component.mounts : '';
+      return '<div class="ds-comp"><span>' + COMPONENT_LABELS[component.type] + '</span><b>' + SC.escapeHtml(componentName(component.name)) + '</b><small>' + size + (count ? ' ' + count : '') + '</small></div>';
     });
-    return rows.length ? rows.join('') : '<p class="muted-line">暂无组件记录</p>';
+    return rows.length ? rows.join('') : '';
   }
 
-  function combatMarkup(ship) {
+  function dossierCombat(ship) {
     var detail = shipDetails(ship);
-    var pilot = pilotDps(ship, detail);
+    var pilot = Number(pilotDps(ship, detail)) || 0;
     var total = Number(detail.dps) || 0;
     var other = Math.max(0, total - pilot);
-    var stats = [['飞行员可控制 DPS', dpsText(pilot)]];
+    var cells = [['飞行员可控制 DPS', dpsText(pilot)]];
     if (other > 0.5) {
-      stats.push(['炮塔/遥控 DPS', dpsText(other)]);
-      stats.push(['合计 DPS', dpsText(total)]);
+      cells.push(['炮塔 / 遥控 DPS', dpsText(other)]);
+      cells.push(['合计 DPS', dpsText(total)]);
     }
-    if (detail.sustainedDps != null) stats.push(['持续 DPS（全武器）', dpsText(detail.sustainedDps)]);
-    if (detail.missileDamage != null) stats.push(['导弹齐射伤害', dpsText(detail.missileDamage)]);
-    return '<div class="combat-stats">' + stats.map(function (row) {
-      return '<div><span>' + row[0] + '</span><b>' + row[1] + '</b></div>';
+    if (detail.sustainedDps != null) cells.push(['持续 DPS（全武器）', dpsText(detail.sustainedDps)]);
+    if (detail.missileDamage != null) cells.push(['导弹齐射伤害', dpsText(detail.missileDamage)]);
+    return '<div class="ds-combat-grid">' + cells.map(function (cell) {
+      return '<div><span>' + cell[0] + '</span><b>' + cell[1] + '</b></div>';
     }).join('') + '</div>' +
-      '<p class="combat-note">固定武器和可联动炮塔由飞行员直接控制；需要炮手的炮塔、点防与舱门武器不计入飞行员可控制 DPS。合计 DPS 假设所有武器都有人使用。护盾、船体与机动数据见上方参数表。</p>';
+      '<p class="ds-note">固定武器和可联动炮塔由飞行员直接控制；需要炮手的炮塔、点防与舱门武器不计入飞行员可控制 DPS。合计 DPS 假设所有武器都有人使用。</p>';
   }
 
-  function detailMetricsMarkup(ship) {
-    return shipSpecRows(ship).slice(0, 12).map(function (row) {
-      var agility = row[0] === '机动';
-      var label = agility ? '机动性 · 俯仰 / 偏航 / 滚转' : row[0];
-      var value = agility ? row[1] + ' °/s' : row[1];
-      return '<div class="detail-metric"><span>' + label + '</span><b>' + value + '</b></div>';
+  function dossierFigures(ship) {
+    var detail = shipDetails(ship);
+    var cargo = detail.cargo != null ? detail.cargo : ship.cargo;
+    var topSpeed = detail.max || ship.max;
+    var shieldHp = detail.shieldHp || ship.shieldHp;
+    var dps = pilotDps(ship, detail);
+    function cell(label, en, value, unit) {
+      var missing = value == null || value === '' || value === 0;
+      return '<div class="ds-fig"><dt>' + label + '<small>' + en + '</small></dt><dd>' + (missing ? '—' : SC.fmtNumber(value) + (unit ? '<em>' + unit + '</em>' : '')) + '</dd></div>';
+    }
+    var shieldCell = shieldHp
+      ? cell('护盾', 'SHIELD', shieldHp, 'HP')
+      : '<div class="ds-fig"><dt>护盾<small>SHIELD</small></dt><dd class="ds-fig-text">' + SC.escapeHtml(ship.shield || '—') + '</dd></div>';
+    return '<dl class="ds-figures">' + cell('货舱', 'CARGO', cargo, 'SCU') + cell('极速', 'TOP SPEED', topSpeed, 'm/s') + shieldCell + cell('飞行员 DPS', 'PILOT DPS', dps, '') + '</dl>';
+  }
+
+  function dossierSpecs(ship) {
+    var skip = { '货舱': 1, '极速': 1, '护盾': 1, '飞行员可控制 DPS': 1 };
+    var rows = shipSpecRows(ship).filter(function (row) { return !skip[row[0]]; }).map(function (row) {
+      var wide = row[2] ? ' is-wide' : '';
+      var label = row[0] === '机动' ? '机动性（俯仰 / 偏航 / 滚转）' : row[0];
+      var value = row[0] === '机动' && row[1] !== '—' ? row[1] + ' °/s' : row[1];
+      return '<div class="ds-spec' + wide + '"><dt>' + label + '</dt><dd>' + value + '</dd></div>';
     }).join('');
+    return '<dl class="ds-specs">' + rows + '</dl>';
   }
 
   /* ---------- 卡片 ---------- */
@@ -680,74 +713,87 @@
     var s = SC.shipById(id); if (!s) return;
     var sh = shop(id);
     var fav = SC.isFav('ship', id);
-    var inCompare = state.compare.indexOf(id) !== -1;
     var status = statusClass(s.status);
     var media = SC.shipMedia(id) || {};
     var minBuy = sh.buy[0] ? sh.buy[0].price : s.auec;
     var hero = shipImage(s, 'hero');
     var credit = media.credit || 'CIG / RSI';
-    var source = media.source ? '<a class="detail-credit" href="' + SC.escapeHtml(media.source) + '" target="_blank" rel="noopener">图片 © ' + SC.escapeHtml(credit) + '</a>' : '';
-    var shieldText = s.shield || '';
-    if (s.shieldHp) shieldText = (shieldText && shieldText !== '—' ? shieldText + ' · ' : '') + SC.fmtNumber(s.shieldHp) + ' HP';
-    if (!shieldText) shieldText = '—';
+    var source = media.source
+      ? '<a class="ds-credit" href="' + SC.escapeHtml(media.source) + '" target="_blank" rel="noopener">图片 © ' + SC.escapeHtml(credit) + '</a>'
+      : '<span class="ds-credit">图片 © ' + SC.escapeHtml(credit) + '</span>';
+    var blurb = SC.shipBlurb(s) || '';
+    var fit = SC.shipFit(s) || '';
+    var intro = (blurb ? '<p class="ds-blurb">' + SC.escapeHtml(blurb) + '</p>' : '') +
+      (fit ? '<p class="ds-fit">' + SC.escapeHtml(fit) + '</p>' : '');
+    var compHtml = dossierComponents(s);
 
     var buyRows = sh.buy.map(function (b) {
       var l = SC.locationById(b.locId) || {};
-      return '<a class="shop-row" href="systems.html?loc=' + b.locId + '">' +
-        '<span class="shop-row-loc"><b>' + SC.escapeHtml(SC.zhName(l) || l.name || b.locId) + '</b><small>' + SC.escapeHtml(SC.shopName(b.shop)) + '</small></span>' +
-        '<span class="shop-row-price"><b>' + SC.fmtNumber(b.price) + '</b><small>aUEC</small></span>' +
+      return '<a class="ds-market-row" href="systems.html?loc=' + encodeURIComponent(b.locId) + '">' +
+        '<span class="ds-market-place"><b>' + SC.escapeHtml(SC.zhName(l) || l.name || b.locId) + '</b><small>' + SC.escapeHtml(SC.shopName(b.shop)) + '</small></span>' +
+        '<span class="ds-market-price"><b>' + SC.fmtNumber(b.price) + '</b><small>aUEC</small></span>' +
+        '<span class="ds-market-go" aria-hidden="true">' + SC.icon.arrow + '</span>' +
       '</a>';
     }).join('');
-    var buyFallback = (!sh.buy.length && s.buy) ? '<p class="shop-note">购买参考：' + SC.escapeHtml(SC.localizeShopText(s.buy)) + (s.auec ? ' · 最低 ' + SC.fmtNumber(s.auec) + ' aUEC' : '') + '</p>' : '';
-    var rentFallback = (!sh.rent.length && s.rent) ? '<p class="shop-note">历史参考租赁点（当前快照无租赁记录）：' + SC.escapeHtml(SC.localizeShopText(s.rent)) + '</p>' : '';
+    var buyFallback = (!sh.buy.length && s.buy) ? '<p class="ds-muted">购买参考：' + SC.escapeHtml(SC.localizeShopText(s.buy)) + (s.auec ? ' · 最低 ' + SC.fmtNumber(s.auec) + ' aUEC' : '') + '</p>' : '';
+    var rentFallback = (!sh.rent.length && s.rent) ? '<p class="ds-muted">历史参考租赁点（当前快照无租赁记录）：' + SC.escapeHtml(SC.localizeShopText(s.rent)) + '</p>' : '';
     var rentRows = sh.rent.map(function (r) {
       var l = SC.locationById(r.locId) || {};
-      return '<a class="shop-row rent" href="systems.html?loc=' + r.locId + '">' +
-        '<span class="shop-row-loc"><b>' + SC.escapeHtml(SC.zhName(l) || l.name || r.locId) + '</b><small>' + SC.escapeHtml(SC.shopName(r.shop)) + '</small></span>' +
-        '<span class="rent-values"><span>1日 <b>' + SC.fmtNumber(r.days[0]) + '</b></span><span>7日 <b>' + SC.fmtNumber(r.days[2]) + '</b></span><span>30日 <b>' + SC.fmtNumber(r.days[3]) + '</b></span></span>' +
+      return '<a class="ds-market-row rent" href="systems.html?loc=' + encodeURIComponent(r.locId) + '">' +
+        '<span class="ds-market-place"><b>' + SC.escapeHtml(SC.zhName(l) || l.name || r.locId) + '</b><small>' + SC.escapeHtml(SC.shopName(r.shop)) + '</small></span>' +
+        '<span class="ds-rent"><span>1日<b>' + SC.fmtNumber(r.days[0]) + '</b></span><span>7日<b>' + SC.fmtNumber(r.days[2]) + '</b></span><span>30日<b>' + SC.fmtNumber(r.days[3]) + '</b></span></span>' +
       '</a>';
     }).join('');
 
     els.shipInner.innerHTML =
-      '<button class="modal-close" type="button" aria-label="关闭">' + SC.icon.close + '</button>' +
-      '<div class="detail-hero detail-hero-v2">' + hero + source + '</div>' +
-      '<div class="detail-head detail-head-v2">' +
-        '<div class="detail-title-block">' +
-          '<div class="kicker">SHIP DOSSIER // ' + SC.escapeHtml(s.maker).toUpperCase() + '</div>' +
-          '<h2>' + SC.escapeHtml(s.name) + (s.cn && s.cn !== s.name ? '<span>' + SC.escapeHtml(s.cn) + '</span>' : '') + '</h2>' +
-          '<div class="badges"><span class="badge role">用途 · ' + SC.escapeHtml(s.role) + '</span><span class="badge">舰级 · ' + sizeLabel(s.size) + '</span><span class="badge ' + status + '">状态 · ' + SC.escapeHtml(s.status) + '</span>' + (fav ? '<span class="badge limited">已收藏</span>' : '') + '</div>' +
-          '<p class="detail-manu">' + SC.escapeHtml(SC.manuName(s.maker)) + ' · ' + SC.escapeHtml(s.role) + '</p>' +
+      '<button class="modal-close ds-close" type="button" aria-label="关闭飞船档案">' + SC.icon.close + '</button>' +
+      '<article class="ds">' +
+        '<header class="ds-hero">' +
+          hero + source +
+          '<div class="ds-hero-copy">' +
+            '<div class="ds-kicker">' + SC.escapeHtml(SC.manuName(s.maker)) + '<i></i>舰船档案</div>' +
+            '<h2>' + SC.escapeHtml(s.name) + (s.cn && s.cn !== s.name ? '<span>' + SC.escapeHtml(s.cn) + '</span>' : '') + '</h2>' +
+            '<div class="ds-badges"><span class="ds-badge role">' + SC.escapeHtml(s.role) + '</span><span class="ds-badge">' + SC.escapeHtml(sizeLabel(s.size)) + '</span><span class="ds-badge ' + status + '">' + SC.escapeHtml(s.status) + '</span>' + (fav ? '<span class="ds-badge fav">已收藏</span>' : '') + '</div>' +
+          '</div>' +
+        '</header>' +
+        '<div class="ds-body">' +
+          '<section class="ds-overview">' +
+            '<div class="ds-intro">' + (intro || '<p class="ds-blurb">该舰船暂未收录详细介绍。</p>') + '</div>' +
+            '<div class="ds-price">' +
+              '<div class="ds-price-row"><div><small>USD</small><b>' + SC.fmtUSD(s.usd) + '</b></div><div class="auec"><small>aUEC 参考价</small><b>' + (minBuy ? SC.fmtNumber(minBuy) : '<span class="ds-na">—</span>') + '</b></div></div>' +
+              '<p>官网 standalone 未税参考价 · 快照 2026-11</p>' +
+            '</div>' +
+          '</section>' +
+          dossierFigures(s) +
+          '<section class="ds-block">' +
+            '<header class="ds-block-head"><h3>详细参数</h3><small>SPECIFICATIONS</small></header>' +
+            dossierSpecs(s) +
+          '</section>' +
+          '<div class="ds-columns">' +
+            '<section class="ds-block">' +
+              '<header class="ds-block-head"><h3>默认武装</h3><small>DEFAULT LOADOUT</small></header>' +
+              '<div class="ds-chips">' + dossierWeapons(s) + '</div>' +
+              '<header class="ds-block-head ds-subhead"><h3>核心组件</h3><small>CORE COMPONENTS</small></header>' +
+              (compHtml ? '<div class="ds-comps">' + compHtml + '</div>' : '<p class="ds-muted">暂无组件记录</p>') +
+            '</section>' +
+            '<section class="ds-block">' +
+              '<header class="ds-block-head"><h3>战术数据</h3><small>COMBAT TELEMETRY</small></header>' +
+              dossierCombat(s) +
+            '</section>' +
+          '</div>' +
+          '<div class="ds-columns">' +
+            '<section class="ds-block">' +
+              '<header class="ds-block-head"><h3>购买' + (sh.buy.length ? '<span>' + sh.buy.length + ' 个地点</span>' : '') + '</h3><small>PURCHASE</small></header>' +
+              (buyRows ? '<div class="ds-market">' + buyRows + '</div>' : (buyFallback || '<p class="ds-muted">暂无游戏内购买记录</p>')) +
+            '</section>' +
+            '<section class="ds-block">' +
+              '<header class="ds-block-head"><h3>租赁' + (sh.rent.length ? '<span>' + sh.rent.length + ' 个地点</span>' : '') + '</h3><small>RENTAL</small></header>' +
+              (rentRows ? '<div class="ds-market">' + rentRows + '</div>' : (rentFallback || '<p class="ds-muted">暂无可租赁地点</p>')) +
+            '</section>' +
+          '</div>' +
+          '<p class="ds-footnote">船体耐久为结构 HP，不含护盾与装甲减伤；实际承受伤害还会受武器伤害类型影响。</p>' +
         '</div>' +
-        '<div class="detail-price-panel">' +
-          '<div><span>USD</span><b>' + SC.fmtUSD(s.usd) + '</b></div>' +
-          '<div class="auec"><span>aUEC 参考价</span><b>' + (minBuy ? SC.fmtNumber(minBuy) : '—') + '</b></div>' +
-          '<small class="price-note">官网 standalone 未税参考价 · 快照 2026-11</small>' +
-        '</div>' +
-      '</div>' +
-      '<div class="detail-metrics">' + detailMetricsMarkup(s) + '</div>' +
-      '<div class="detail-sections">' +
-        '<section class="detail-panel detail-panel-weapons">' +
-          '<div class="detail-panel-head"><span>默认武器</span><small>DEFAULT LOADOUT</small></div>' +
-          '<div class="loadout-panel detail-loadout-panel">' + loadoutMarkup(s) + '</div>' +
-          '<div class="detail-panel-head detail-panel-subhead"><span>核心组件</span><small>CORE COMPONENTS</small></div>' +
-          '<div class="component-list">' + componentMarkup(s) + '</div>' +
-        '</section>' +
-        '<section class="detail-panel detail-panel-combat">' +
-          '<div class="detail-panel-head"><span>战术数据</span><small>COMBAT TELEMETRY</small></div>' +
-          combatMarkup(s) +
-        '</section>' +
-      '</div>' +
-      '<div class="detail-market">' +
-        '<section class="detail-panel">' +
-          '<div class="detail-panel-head"><span>购买' + (sh.buy.length ? ' · ' + sh.buy.length + ' 个地点' : (s.buy ? ' · 参考购买点' : '')) + '</span><small>PURCHASE</small></div>' +
-          (buyRows ? '<div class="shop-rows">' + buyRows + '</div>' : (buyFallback || '<p class="muted-line">暂无游戏内购买记录</p>')) +
-        '</section>' +
-        '<section class="detail-panel">' +
-          '<div class="detail-panel-head"><span>租赁' + (sh.rent.length ? ' · ' + sh.rent.length + ' 个地点' : (s.rent ? ' · 参考租赁点' : '')) + '</span><small>RENTAL</small></div>' +
-          (rentRows ? '<div class="shop-rows">' + rentRows + '</div>' : (rentFallback || '<p class="muted-line">暂无可租赁地点</p>')) +
-        '</section>' +
-      '</div>' +
-      '<p class="hull-note detail-note">船体耐久为结构 HP，不含护盾与装甲减伤；实际承受伤害还会受武器伤害类型影响。</p>';
+      '</article>';
 
     els.shipInner.querySelector('.modal-close').addEventListener('click', closeShipModal);
     if (!els.shipDialog.open) { els.shipDialog.showModal(); document.body.classList.add('modal-open'); }
@@ -776,7 +822,7 @@
     var maxSpeed = Math.max.apply(null, ships.map(maxOf));
     var maxUsd = Math.max.apply(null, ships.map(function (s) { return s.usd || 0; }));
     var maxAuec = Math.max.apply(null, ships.map(function (s) { return minBuy(s) || 0; }));
-    var head = '<tr><th></th>' + ships.map(function (s) { return '<th>' + SC.escapeHtml(s.name) + '<small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small></th>'; }).join('') + '</tr>';
+    var head = '<tr><th class="cmp-corner"><span>对比项</span></th>' + ships.map(function (s) { return '<th class="cmp-ship"><span class="cmp-ship-name">' + SC.escapeHtml(s.name) + '</span><small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small></th>'; }).join('') + '</tr>';
     function row(label, cells) { return '<tr><th>' + label + '</th>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }
     var rows = '';
     rows += row('用途', ships.map(function (s) { return SC.escapeHtml(s.role); }));
@@ -806,8 +852,8 @@
     rows += row('默认武装', ships.map(function (s) { return SC.escapeHtml(s.weapons); }));
     els.compareInner.innerHTML =
       '<button class="modal-close" type="button" aria-label="关闭">' + SC.icon.close + '</button>' +
-      '<div class="compare-head"><div class="kicker">Ship Comparison // ' + ships.length + ' Units</div><h2>飞船对比</h2><p>条形长度按本次对比范围缩放。</p></div>' +
-      '<div class="compare-wrap"><table class="compare-table"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
+      '<div class="compare-head"><div class="cmp-kicker">SHIP COMPARISON · ' + ships.length + ' 艘</div><h2>飞船对比</h2><p>条形长度按本次对比范围缩放，所有数值来自同一份数据快照。</p></div>' +
+      '<div class="compare-wrap"><table class="compare-table cmp-' + ships.length + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
     els.compareInner.querySelector('.modal-close').addEventListener('click', closeCompareModal);
     if (!els.compareDialog.open) { els.compareDialog.showModal(); document.body.classList.add('modal-open'); }
   }
