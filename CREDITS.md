@@ -126,6 +126,12 @@
 - 星图全景贴图：`assets/img/planets/*-1k.webp` 与 `assets/img/systems/star-1k.webp` 由对应的 2048×1024 基础贴图缩放为 1024×512 的 WebP，用于星图总览视角；原始基础贴图保留未改动。
 - 网页字体：`assets/fonts/Rajdhani-SemiBold.woff2`、`assets/fonts/JetBrainsMono-Variable.woff2` 由同目录 TTF 子集化生成（仅保留拉丁、数字与常用符号字形），仍遵循 SIL Open Font License 1.1，许可文本保留在 `assets/fonts/`。
 
+## 星图轨道与空间站位置（2026-12-18）
+
+- 三维星图中行星、卫星、跳跃点的相对方位与距离比例依据 Star Citizen Wiki `celestial-objects` 接口（`api.star-citizen.wiki`，底层为游戏数据）：行星使用各天体的 `distance`（AU）与 `longitude`（度），卫星使用游戏编号（Stanton 1a–4c）与各自经度。
+- 依据该数据修正：Stanton 四颗行星与卫星的真实相对方位（Crusader 卫星由内到外为 Cellin、Daymar、Yela）；Pyro IV（Fairo）现绕 Pyro V（Fuego）运行、不再作为独立绕恒星行星显示；三个星系跳跃点的真实经度；Everus Harbor、Seraphim Station、Baijini Point、Port Tressler 等轨道站贴近各自母行星，Checkmate 位于 Monox L4、Starlight 位于 Bloom L1、Ruin 绕 Terminus、Orbituary 绕 Bloom。
+- 尼克斯星系补充显示游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III（仅作星图背景天体，不提供地点档案）。
+
 ## 飞船尺寸来源
 
 - `assets/js/data-ship-sizes.js` 的 200 艘船尺寸来自游戏 DataForge `Size` 字段，数据经 `StarcitizenWiki/scunpacked-data` 的 `ships/*.json` 读取；映射为 Size 1–2 小型、3 中型、4–5 大型、6 主力舰，`IsVehicle` 载具归为地面载具。剩余未进入当前 DataForge 的概念船保留原基础数据。

@@ -222,6 +222,10 @@ body[data-page="systems"] .app-main { padding-bottom: 0; }
 .atlas-node.selected .atlas-node-label b { color: #fff; }
 .atlas-node.selected .atlas-node-label { border-color: var(--orange); }
 .atlas-node.planet.selected .atlas-node-label { border-color: #fff; }
+/* 未开放行星（仅星图展示）：文字略暗，提示不可进入档案 */
+.atlas-node.unreleased .atlas-node-label { border-left-color: rgba(255, 255, 255, .2); }
+.atlas-node.unreleased .atlas-node-label b { color: rgba(196, 216, 232, .72); }
+.atlas-node.unreleased .atlas-node-label small { color: rgba(196, 216, 232, .45); }
 
 /* ---------- location index ---------- */
 .locations-section { padding: 92px 0 100px; background: #020405; }

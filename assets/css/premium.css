@@ -1332,6 +1332,132 @@ body[data-page="systems"] .app-main { background: transparent; }
 /* 点击反馈 */
 .ship-grid .ship-card:focus-visible { outline: 2px solid var(--px-cyan); outline-offset: 3px; }
 
+/* ---------- 10. 可读性：飞船卡片与飞船档案字号 ---------- */
+/* 需求：详情与卡片里的参数标签、说明、列表项字号偏小。这里统一放大并提亮辅助文字，
+   桌面与手机分别有明确的下限（辅助标签 ≥ 12px，正文/数值 ≥ 14px）。 */
+
+.sc-maker { font-size: 11.5px; color: rgba(204, 226, 242, 0.78); }
+.sc-name em { font-size: 0.5em; color: rgba(226, 238, 250, 0.72); }
+.sc-status { min-height: 28px; padding: 0 11px 0 10px; font-size: 12px; }
+.sc-usd { font-size: clamp(20px, 2vw, 25px); }
+.sc-meta { font-size: 13.5px; color: rgba(223, 236, 248, 0.78); }
+.sc-fig dt { font-size: 12.5px; color: rgba(223, 233, 244, 0.62); }
+.sc-fig dd { font-size: clamp(18px, 1.85vw, 23px); }
+.sc-fig dd small { font-size: 11.5px; color: rgba(223, 233, 244, 0.58); }
+.sc-fig dd .sc-na { font-size: 14px; }
+.sc-auec small { font-size: 11.5px; color: rgba(223, 233, 244, 0.6); }
+.sc-auec b { font-size: clamp(20px, 1.85vw, 23px); }
+.sc-open { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+.sc-open svg { width: 14px; height: 14px; }
+
+.ds-kicker { font-size: 12px; }
+.ds-badge { min-height: 30px; padding: 0 13px; font-size: 13px; }
+.ds-credit { font-size: 11px; }
+.ds-blurb { font-size: 20px; line-height: 1.7; }
+.ds-fit { font-size: 17px; line-height: 1.75; color: rgba(226, 238, 250, 0.78); }
+.ds-price { padding: 20px 22px; }
+.ds-price small { font-size: 12px; color: rgba(223, 233, 244, 0.58); }
+.ds-price b { font-size: 33px; }
+.ds-price .auec b { font-size: 29px; }
+.ds-price p { margin-top: 12px; font-size: 13px; line-height: 1.55; color: rgba(223, 233, 244, 0.52); }
+
+.ds-fig dt { font-size: 14px; color: rgba(228, 239, 250, 0.82); }
+.ds-fig dt small { font-size: 10.5px; color: rgba(223, 233, 244, 0.45); }
+.ds-fig dd { font-size: clamp(30px, 2.8vw, 40px); }
+.ds-fig dd em { font-size: 14px; color: rgba(223, 233, 244, 0.58); }
+.ds-fig dd.ds-fig-text { font-size: 18px; }
+.ds-block-head h3 { font-size: 21px; }
+.ds-block-head h3 span { font-size: 13px; color: rgba(223, 233, 244, 0.52); }
+.ds-block-head small { font-size: 11.5px; letter-spacing: 0.12em; color: rgba(223, 233, 244, 0.56); }
+.ds-spec { padding: 14px 0; }
+.ds-spec dt { font-size: 13.5px; line-height: 1.45; color: rgba(223, 233, 244, 0.66); }
+.ds-spec dd { margin-top: 6px; font-size: 17.5px; line-height: 1.5; }
+.ds-spec dd i { font-size: 12.5px; }
+
+.ds-chip { gap: 9px; padding: 10px 14px; font-size: 15px; }
+.ds-chip small { font-size: 13px; color: rgba(223, 233, 244, 0.58); }
+.ds-chip b { font-size: 18px; }
+.ds-chip i { padding-left: 9px; font-size: 12.5px; color: rgba(223, 233, 244, 0.58); }
+.ds-comp { gap: 12px; padding: 12px 14px; }
+.ds-comp span { font-size: 13px; color: rgba(223, 233, 244, 0.64); }
+.ds-comp b { font-size: 15.5px; }
+.ds-comp small { font-size: 12px; }
+.ds-combat-grid > div { padding: 16px 18px; }
+.ds-combat-grid span { font-size: 13px; color: rgba(223, 233, 244, 0.64); }
+.ds-combat-grid b { font-size: 31px; }
+.ds-note { font-size: 14px; line-height: 1.7; color: rgba(223, 233, 244, 0.52); }
+.ds-muted { font-size: 15px; color: rgba(223, 233, 244, 0.55); }
+
+.ds-market-row { padding: 13px 15px; }
+.ds-market-place b { font-size: 16.5px; }
+.ds-market-place small { margin-top: 3px; font-size: 13px; color: rgba(223, 233, 244, 0.58); }
+.ds-market-price b { font-size: 21px; }
+.ds-market-price small { font-size: 11px; color: rgba(223, 233, 244, 0.52); }
+.ds-rent { gap: 16px; }
+.ds-rent span { font-size: 12px; color: rgba(223, 233, 244, 0.56); }
+.ds-rent b { margin-top: 4px; font-size: 16px; }
+.ds-footnote { font-size: 13px; line-height: 1.7; color: rgba(223, 233, 244, 0.5); }
+@media (min-width: 761px) {
+  .ds-market { max-height: 400px; }
+}
+
+@media (max-width: 760px) {
+  .sc-maker { font-size: 11px; }
+  .sc-status { min-height: 26px; font-size: 11.5px; }
+  .sc-meta { font-size: 13px; }
+  .sc-fig dt { font-size: 12px; }
+  .sc-fig dd { font-size: 19px; }
+  .sc-fig dd small { font-size: 10.5px; }
+  .sc-auec small { font-size: 11px; }
+  .sc-open { min-height: 36px; padding: 0 12px; font-size: 13px; }
+
+  .ds-kicker { font-size: 11px; }
+  .ds-badge { min-height: 28px; padding: 0 11px; font-size: 12.5px; }
+  .ds-credit { font-size: 10px; }
+  .ds-blurb { font-size: 16.5px; line-height: 1.8; }
+  .ds-fit { font-size: 15px; line-height: 1.75; }
+  .ds-price { padding: 15px 16px; }
+  .ds-price small { font-size: 11.5px; }
+  .ds-price b { font-size: 29px; }
+  .ds-price .auec b { font-size: 25px; }
+  .ds-price p { margin-top: 10px; font-size: 12px; }
+  .ds-fig { padding: 14px 12px; }
+  .ds-fig dt { font-size: 13px; }
+  .ds-fig dd { font-size: 28px; margin-top: 8px; }
+  .ds-fig dd em { font-size: 12px; }
+  .ds-fig dd.ds-fig-text { font-size: 16px; }
+  .ds-block-head h3 { font-size: 19px; }
+  .ds-block-head h3 span { font-size: 12px; }
+  .ds-block-head small { font-size: 11px; }
+  .ds-subhead { margin-top: 22px; }
+  .ds-spec { padding: 12px 0; }
+  .ds-spec dt { font-size: 12.5px; }
+  .ds-spec dd { margin-top: 5px; font-size: 15.5px; line-height: 1.5; }
+  .ds-spec dd i { font-size: 11.5px; }
+  .ds-chip { gap: 7px; padding: 8px 11px; font-size: 14px; }
+  .ds-chip small { font-size: 12px; }
+  .ds-chip b { font-size: 17px; }
+  .ds-chip i { font-size: 11.5px; padding-left: 7px; }
+  .ds-comp { padding: 11px 12px; gap: 10px; }
+  .ds-comp span { font-size: 12px; }
+  .ds-comp b { font-size: 15px; }
+  .ds-comp small { font-size: 11.5px; }
+  .ds-combat-grid > div { padding: 14px 14px; }
+  .ds-combat-grid span { font-size: 12px; }
+  .ds-combat-grid b { font-size: 27px; }
+  .ds-note { font-size: 13px; line-height: 1.7; }
+  .ds-muted { font-size: 14px; }
+  .ds-market-row { padding: 12px 12px; }
+  .ds-market-place b { font-size: 15.5px; }
+  .ds-market-place small { font-size: 12.5px; }
+  .ds-market-price b { font-size: 20px; }
+  .ds-market-price small { font-size: 10.5px; }
+  .ds-rent { gap: 12px; }
+  .ds-rent span { font-size: 11px; }
+  .ds-rent b { font-size: 15px; }
+  .ds-footnote { font-size: 12px; line-height: 1.7; }
+}
+
 /* ---------- 降级动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .app-main { animation: none !important; }
