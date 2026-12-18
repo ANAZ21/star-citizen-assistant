@@ -25,10 +25,10 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#05080e">
   <meta name="color-scheme" content="dark">
-  <link rel="stylesheet" href="assets/css/site.css?v=20261221">
-  <link rel="stylesheet" href="assets/css/scale.css?v=20261221">
-  <link rel="stylesheet" href="assets/css/responsive.css?v=20261221">
-  <link rel="stylesheet" href="assets/css/premium.css?v=20261221">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261222">
+  <link rel="stylesheet" href="assets/css/scale.css?v=20261222">
+  <link rel="stylesheet" href="assets/css/responsive.css?v=20261222">
+  <link rel="stylesheet" href="assets/css/premium.css?v=20261222">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"AboutPage","name":"关于与数据来源 · 公民导航","url":"https://anaz21.github.io/star-citizen-assistant/about.html","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"公民导航 CITIZEN NAV","url":"https://anaz21.github.io/star-citizen-assistant/"}}</script>
 </head>
 <body data-page="about">
@@ -77,7 +77,7 @@
               <li><a href="ships.html">飞船数据库</a>：按用途、舰级、制造商、状态筛选，支持收藏、三船对比（筛选与对比可写入链接分享）、单船档案（尺寸、质量、护盾、船体、量子航程、默认武装与 DPS、购买与租赁点）、概念船当前借船，以及核心组件同尺寸配装参考。</li>
               <li><a href="components.html">飞船配件</a>：发电机、护盾发生器、冷却器、量子引擎、飞船武器、导弹、炮塔、雷达、采矿与打捞设备等，含价格、统计参数与购买地点；详情列出默认装配该配件的飞船。</li>
               <li><a href="systems.html">星系航图</a>：三维交互星图，以及行星、卫星、着陆区与空间站的地点档案和商店库存。</li>
-              <li><strong>采购清单</strong>：在飞船或配件卡片、详情里加入清单，按购买地点汇总哪一站能一次买齐与合计价格，或按条目查看最低价与数量；清单只保存在当前浏览器。</li>
+              <li><strong>采购清单</strong>：在飞船或配件卡片、详情里加入清单，再从顶部导航的“清单”打开：按购买地点给出“一次买齐”或“分站购买”步骤（每站买什么、合计多少），单独列出暂无购买点的条目，也可按条目查看最低价、数量与小计；清单只保存在当前浏览器。</li>
             </ul>
           </section>
 
@@ -138,7 +138,7 @@
           <section class="prose-card" id="changelog">
             <h2>更新记录</h2>
             <ul class="timeline">
-              <li><time datetime="2026-12-18">2026-12-18</time><span>星图行星、卫星、跳跃点与空间站按游戏真实轨道数据重新布点（修正 Crusader 卫星顺序、Pyro IV 绕 Pyro V 运行、轨道站与拉格朗日点位置等），并补充 Nyx I、II、III 背景天体；放大飞船卡片与详情字号；新增采购清单（按地点汇总一次买齐与合计价格、按条目比价与数量）；飞船核心组件与配件库双向打通（同尺寸在售替代件、默认装配飞船）；对比表补充外形尺寸、质量、机动性与量子燃料，筛选与三船对比可写入链接分享；概念船补充外形尺寸、乘员与当前借船，Liberator 状态同步为可飞。</span></li>
+              <li><time datetime="2026-12-18">2026-12-18</time><span>星图行星、卫星、跳跃点与空间站按游戏真实轨道数据重新布点（修正 Crusader 卫星顺序、Pyro IV 绕 Pyro V 运行、轨道站与拉格朗日点位置等），并补充 Nyx I、II、III 背景天体；放大飞船卡片与详情字号；新增采购清单（按购买地点给出“一次买齐”或“分站购买”步骤与合计价格、单独列出暂无购买点的条目、按条目比价与数量，入口位于顶部导航）；飞船核心组件与配件库双向打通（同尺寸在售替代件、默认装配飞船）；对比表补充外形尺寸、质量、机动性与量子燃料，筛选与三船对比可写入链接分享；概念船补充外形尺寸、乘员与当前借船，Liberator 状态同步为可飞。</span></li>
               <li><time datetime="2026-12-17">2026-12-17</time><span>全站适配手机与平板，新增底部标签栏；首屏与星图资源改为按需加载，字体与行星贴图优化；搜索、筛选、错误兜底与无障碍体验改进；新增本页与 404 页面。</span></li>
               <li><time datetime="2026-12-16">2026-12-16</time><span>新增 IAE 2956 飞船 Marauder 与 Hyūn，并补充两船的详细参数、默认武装和飞行员 DPS；统一搜索的音标归一化；对齐对比表与详情层的速度、货舱数据。</span></li>
               <li><time datetime="2026-11-20">2026-11-20</time><span>补充官方 aUEC 飞船销售数据；飞行员 DPS 纳入可由飞行员联动控制的炮塔。</span></li>
@@ -164,27 +164,28 @@
   <footer id="site-footer"></footer>
 
   <script>
-    window.SC_SEARCH_LAZY = ['assets/js/data-component-search.js?v=20261221', 'assets/js/data-components-extra.js?v=20261221'];
+    window.SC_SEARCH_LAZY = ['assets/js/data-component-search.js?v=20261222', 'assets/js/data-components-extra.js?v=20261222'];
   </script>
-  <script defer src="assets/js/data-ships.js?v=20261221"></script>
-  <script defer src="assets/js/data-locations.js?v=20261221"></script>
-  <script defer src="assets/js/data-i18n.js?v=20261221"></script>
-  <script defer src="assets/js/data-media.js?v=20261221"></script>
-  <script defer src="assets/js/data-ships-extra.js?v=20261221"></script>
-  <script defer src="assets/js/data-ships-extra-media.js?v=20261221"></script>
-  <script defer src="assets/js/data-ships-atls.js?v=20261221"></script>
-  <script defer src="assets/js/data-ships-cn.js?v=20261221"></script>
-  <script defer src="assets/js/data-ship-sizes.js?v=20261221"></script>
-  <script defer src="assets/js/data-shops.js?v=20261221"></script>
-  <script defer src="assets/js/data-shops-levski.js?v=20261221"></script>
-  <script defer src="assets/js/data-shops-uex.js?v=20261221"></script>
-  <script defer src="assets/js/data-copy.js?v=20261221"></script>
-  <script defer src="assets/js/data-stories.js?v=20261221"></script>
-  <script defer src="assets/js/data-nyx.js?v=20261221"></script>
-  <script defer src="assets/js/data-stations-extra.js?v=20261221"></script>
-  <script defer src="assets/js/data-stations-stanton.js?v=20261221"></script>
-  <script defer src="assets/js/data-location-fixes.js?v=20261221"></script>
-  <script defer src="assets/js/data-locations-gateways.js?v=20261221"></script>
-  <script defer src="assets/js/common.js?v=20261221"></script>
+  <script defer src="assets/js/data-ships.js?v=20261222"></script>
+  <script defer src="assets/js/data-locations.js?v=20261222"></script>
+  <script defer src="assets/js/data-i18n.js?v=20261222"></script>
+  <script defer src="assets/js/data-media.js?v=20261222"></script>
+  <script defer src="assets/js/data-ships-extra.js?v=20261222"></script>
+  <script defer src="assets/js/data-ships-extra-media.js?v=20261222"></script>
+  <script defer src="assets/js/data-ships-atls.js?v=20261222"></script>
+  <script defer src="assets/js/data-ships-cn.js?v=20261222"></script>
+  <script defer src="assets/js/data-ship-sizes.js?v=20261222"></script>
+  <script defer src="assets/js/data-shops.js?v=20261222"></script>
+  <script defer src="assets/js/data-shops-levski.js?v=20261222"></script>
+  <script defer src="assets/js/data-shops-uex.js?v=20261222"></script>
+  <script defer src="assets/js/data-copy.js?v=20261222"></script>
+  <script defer src="assets/js/data-stories.js?v=20261222"></script>
+  <script defer src="assets/js/data-nyx.js?v=20261222"></script>
+  <script defer src="assets/js/data-stations-extra.js?v=20261222"></script>
+  <script defer src="assets/js/data-stations-stanton.js?v=20261222"></script>
+  <script defer src="assets/js/data-location-fixes.js?v=20261222"></script>
+  <script defer src="assets/js/data-locations-gateways.js?v=20261222"></script>
+  <script defer src="assets/js/common.js?v=20261222"></script>
+  <script defer src="assets/js/shopping.js?v=20261222"></script>
 </body>
 </html>
