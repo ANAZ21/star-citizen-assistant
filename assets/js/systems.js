@@ -80,16 +80,18 @@ const state = {
   selected: null
 };
 
-/* 全景视角默认距离：行星轨道 25–53、星门外圈 52，适当拉远以完整取景 */
-const ATLAS_HOME_DISTANCE = 126;
-const ATLAS_HOME_THRESHOLD = 121;
+/* 全景视角：朝向游戏星图正北（+y 朝上）的俯视角度，距离容纳真实最远天体（含星门高度） */
+const ATLAS_HOME_YAW = 0;
+const ATLAS_HOME_PITCH = 1.05;
+const ATLAS_HOME_DISTANCE = 140;
+const ATLAS_HOME_THRESHOLD = 134;
 
 const atlasState = {
-  yaw: 0.35,
-  pitch: 0.78,
+  yaw: ATLAS_HOME_YAW,
+  pitch: ATLAS_HOME_PITCH,
   distance: ATLAS_HOME_DISTANCE,
-  yawGoal: 0.35,
-  pitchGoal: 0.78,
+  yawGoal: ATLAS_HOME_YAW,
+  pitchGoal: ATLAS_HOME_PITCH,
   distanceGoal: ATLAS_HOME_DISTANCE,
   auto: true,
   dragging: null,
@@ -175,100 +177,41 @@ function makeCityIconTexture() {
 
 /* ---------- data / layout ---------- */
 
-/* 真实轨道数据：Star Citizen Wiki 的 celestial-objects 接口（底层为游戏数据）。
- * dist = 距离恒星的轨道半径（AU）；lon = 轨道经度（度）；lat（倾角）在俯视星图中省略。
- * 行星按 dist / lon 定位；卫星按母行星周围的经度（lon）与游戏编号（1a、1b…）由内到外环绕。 */
-const ORBITAL_DATA = {
-  planets: {
-    /* Stanton：Stanton I → IV */
-    hurston: { dist: 0.86, lon: -30 },
-    crusader: { dist: 1.28, lon: -160 },
-    arccorp: { dist: 1.93, lon: 65 },
-    microtech: { dist: 2.9, lon: -90 },
-    /* Pyro：Pyro I、II、III、V、VI（Pyro IV / Fairo 已被 Pyro V 捕获，见 captured） */
-    'pyro-i': { dist: 0.55, lon: 53 },
-    monox: { dist: 0.71, lon: 80 },
-    bloom: { dist: 1.19, lon: 42 },
-    fuego: { dist: 2.87, lon: 116 },
-    terminus: { dist: 4.57, lon: 152 },
-    /* Nyx：Delamar 位于 Glaciem Ring，距恒星约 2.1 AU */
-    delamar: { dist: 2.1, lon: 260 }
-  },
-  /* 被气态巨行星捕获的天体：Pyro IV / Fairo 现绕 Pyro V（Fuego）运行（经度 -60°） */
-  captured: {
-    fairo: { host: 'fuego', lon: -60, radius: 2.4 }
-  },
-  moons: {
-    /* Stanton 1a–1d */
-    arial: { order: 1, lon: 167 },
-    aberdeen: { order: 2, lon: 13 },
-    magda: { order: 3, lon: 49 },
-    ita: { order: 4, lon: 256 },
-    /* Stanton 2a–2c */
-    cellin: { order: 1, lon: 100 },
-    daymar: { order: 2, lon: 200 },
-    yela: { order: 3, lon: 300 },
-    /* Stanton 3a–3b */
-    lyria: { order: 1, lon: 156 },
-    wala: { order: 2, lon: 15 },
-    /* Stanton 4a–4c */
-    calliope: { order: 1, lon: 78 },
-    clio: { order: 2, lon: 34 },
-    euterpe: { order: 3, lon: -90 }
-  },
-  /* 星系间跳跃点：方位取真实经度；显示在统一外圈，便于阅读 */
-  jumps: {
-    'stanton-pyro-jump': { lon: 130 },
-    'stanton-nyx-jump': { lon: -78 },
-    'stanton-terra-jump': { lon: -135 },
-    'pyro-jump': { lon: -5 },
-    'pyro-nyx-jump': { lon: -134 },
-    'nyx-stanton-jump': { lon: 260 },
-    'nyx-pyro-jump': { lon: 102 }
-  },
-  /* 尚未开放、但已出现在游戏数据中的天体：仅作为星图背景行星展示（不可打开地点档案） */
-  unreleased: {
-    nyx: [
-      { id: 'nyx-i', name: 'Nyx I', cn: '尼克斯 I', dist: 0.9, lon: -35, radius: 3.1, color: 0x6c7884 },
-      { id: 'nyx-ii', name: 'Nyx II', cn: '尼克斯 II', dist: 1.5, lon: 80, radius: 3.3, color: 0x76828e },
-      { id: 'nyx-iii', name: 'Nyx III', cn: '尼克斯 III', dist: 7.7, lon: 160, radius: 4.6, color: 0x6f94b0 }
-    ]
-  }
+/* ---------- 星图布局：游戏内 starmap 坐标 ----------
+   来源：data-starmap-positions.js（StarcitizenWiki/scunpacked-data starmap_positions.json，
+   commit 1ee423c，游戏版本 4.10.3-LIVE.13165946，2026-12-18 抓取）。
+   - 行星、未开放行星、远离母体的站点与星门站：使用真实 (x, y, z) 坐标（AU）。
+   - 与母星几乎重合的卫星与同步轨道站：保留真实相对方位角，贴母星外缘展开，避免重叠。
+   - 场景映射：starmap (x, y, z) → three (x, z, -y)·K；俯视时 +y 朝屏幕上方，z 为高度。
+   上一版把 celestial-objects 的 longitude 当作星图方位角，已由本布局取代。 */
+const STARMAP_WORLD_RADIUS = 60;           // 星系真实最远天体的场景半径（同一星系保持真实比例）
+const STARMAP_MOON_INNER = 0.9;            // 卫星环距母星表面的间距
+const STARMAP_MOON_GAP = 1.05;             // 卫星环间距（按真实相对距离由内到外）
+const STARMAP_DOCK_OFFSET = 2.0;           // 同步轨道站距母星表面的偏移
+const STARMAP_DOCK_MOON_OFFSET = 1.2;      // 绕卫星的站点（Grim HEX / Kareah）
+const STARMAP_FUEGO_DOCK_OFFSET = 2.2;     // Pyro V 环带外的站点（Gaslight）
+const STARMAP_FUEGO_CAPTURE_OFFSET = 5.0;  // Pyro V 环带外的被捕获天体（Fairo）
+const STARMAP_JUMP_PAIR_SHIFT = 3.0;       // 跳跃点相对星门站的切向偏移（两者真实坐标相同）
+const STARMAP_TWIN_SHIFT = 3.0;            // 同位星门站的偏移（Magnus Gateway 与 Nyx Gateway）
+const STARMAP_STAR_RADIUS = 4.5;
+const PLANET_RADII = {
+  hurston: 2.9, crusader: 4.1, arccorp: 2.9, microtech: 2.9,
+  'pyro-i': 2.0, monox: 2.5, bloom: 2.6, fuego: 4.1, terminus: 2.9,
+  delamar: 2.0, fairo: 2.0
 };
-
-/* 空间站布局：orbit = 位于母行星/卫星外侧的同步轨道站；l4 / l1 = 拉格朗日点；jump = 与对应跳跃点同向的星门站 */
-const STATION_ORBITS = {
-  everus: { host: 'hurston', mode: 'orbit', offset: 2.6, angle: 0.9 },
-  seraphim: { host: 'crusader', mode: 'orbit', offset: 2.9, angle: 3.7 },
-  baijini: { host: 'arccorp', mode: 'orbit', offset: 2.8, angle: 5.1 },
-  tressler: { host: 'microtech', mode: 'orbit', offset: 2.6, angle: 1.9 },
-  kareah: { host: 'crusader', mode: 'orbit', offset: 3.3, angle: 1.2 },
-  'grim-hex': { host: 'yela', mode: 'orbit', offset: 1.8, angle: 0.8 },
-  checkmate: { host: 'monox', mode: 'l4' },
-  ruin: { host: 'terminus', mode: 'orbit', offset: 3.2, angle: 2.4 },
-  orbituary: { host: 'bloom', mode: 'orbit', offset: 3.2, angle: 4.9 },
-  starlight: { host: 'bloom', mode: 'l1' },
-  'pyro-gateway': { jump: 'stanton-pyro-jump' },
-  'nyx-gateway': { jump: 'stanton-nyx-jump' },
-  'terra-gateway': { jump: 'stanton-terra-jump' },
-  'pyro-gateway-nyx': { jump: 'nyx-pyro-jump' },
-  'stanton-gateway-nyx': { jump: 'nyx-stanton-jump' },
-  'stanton-gateway-pyro': { jump: 'pyro-jump' },
-  'nyx-gateway-pyro': { jump: 'pyro-nyx-jump' },
-  'magnus-gateway': { lon: 45 }
+const UNRELEASED_BODIES = {
+  nyx: [
+    { id: 'nyx-i', name: 'Nyx I', cn: '尼克斯 I', radius: 2.0, color: 0x6c7884 },
+    { id: 'nyx-ii', name: 'Nyx II', cn: '尼克斯 II', radius: 2.2, color: 0x76828e },
+    { id: 'nyx-iii', name: 'Nyx III', cn: '尼克斯 III', radius: 2.7, color: 0x6f94b0 }
+  ]
 };
-
-/* 派罗其余拉格朗日休息站（在列表中隐藏，保留放置规则以便数据变更时仍能正确落位） */
-const REST_STOP_L = { gaslight: 2, 'rats-nest': 5, 'rods-fuel': 4, endgame: 3, 'megumi-refueling': 5, 'dudley-daughters': 4, 'patch-city': 3 };
-const REST_STOP_HOST = { gaslight: 'fuego', 'rats-nest': 'fuego', 'rods-fuel': 'fuego', 'dudley-daughters': 'terminus', 'megumi-refueling': 'terminus', endgame: 'terminus', 'patch-city': 'bloom' };
 
 function layoutSystem(systemId) {
   const system = systemById(systemId);
   const all = SC.locations.filter((loc) => loc.system === systemId && !(SC.isHiddenLocation && SC.isHiddenLocation(loc.id)) && !(loc.type === 'station' && /-l\d$/i.test(loc.id)));
   const byName = {};
   all.forEach((loc) => { byName[loc.name] = loc; });
-  const orbits = system.orbits || [];
-  const maxOrbit = orbits[orbits.length - 1] || 1;
   const positions = {};
   const nodes = [];
 
@@ -290,89 +233,85 @@ function layoutSystem(systemId) {
   };
 
   const rad = (deg) => deg * Math.PI / 180;
-  const planets = all.filter((loc) => loc.type === 'planet');
-  const captured = ORBITAL_DATA.captured || {};
-  const unreleased = ORBITAL_DATA.unreleased[systemId] || [];
+  const mapData = (window.SC_STARMAP_POSITIONS && SC_STARMAP_POSITIONS.systems && SC_STARMAP_POSITIONS.systems[systemId]) || null;
+  const defs = (mapData && mapData.locations) || {};
+  const rawMax = (mapData && mapData.maxRadiusAU) || 1;
+  const K = STARMAP_WORLD_RADIUS / Math.max(rawMax, 1e-6);
+  /* starmap 平面 (x, y) → three (x, -z)；starmap 高度 z → three 的 y 轴 */
+  const fromDef = (d) => new THREE.Vector3(d.x * K, (d.z || 0) * K, -d.y * K);
+  const dirFromAngle = (deg) => new THREE.Vector3(Math.cos(rad(deg)), 0, -Math.sin(rad(deg)));
+  const planetRadius = (id) => PLANET_RADII[id] || 2.4;
+  const stationColor = (loc) => shopBuy(loc.id) ? '#ff9f0a' : (isShop(loc.id) ? '#64d2ff' : '#a9c3d2');
 
-  /* 行星轨道：以真实 AU 距离线性映射到场景半径 25–53；距离范围同时纳入未开放行星 */
-  const dists = [];
-  planets.forEach((planet) => {
-    if (captured[planet.id]) return;
-    const info = ORBITAL_DATA.planets[planet.id];
-    if (info) dists.push(info.dist);
-  });
-  unreleased.forEach((body) => dists.push(body.dist));
-  const minDist = dists.length ? Math.min.apply(null, dists) : 0;
-  const maxDist = dists.length ? Math.max.apply(null, dists) : 1;
-  const span = Math.max(maxDist - minDist, 1e-6);
-  const orbitRadius = (dist) => 25 + ((dist - minDist) / span) * 28;
-
-  /* 1. 绕恒星的行星：方位取真实经度 */
-  planets.forEach((planet) => {
-    if (captured[planet.id]) return;
-    const info = ORBITAL_DATA.planets[planet.id];
-    if (info) {
-      const r = orbitRadius(info.dist);
-      const a = rad(info.lon);
-      const gas = planet.id === 'crusader' || planet.id === 'fuego';
-      const radius = planet.id === 'delamar' ? 2.2 : (planet.id === 'pyro-i' ? 2.9 : (gas ? 4.8 : 3.2));
-      add(planet, Math.cos(a) * r, 0, Math.sin(a) * r, { radius, color: '#d6e5ee', priority: 0 });
-      return;
-    }
-    /* 没有轨道数据的行星保留旧的示意算法 */
-    const index = planets.indexOf(planet);
-    const angle = Math.atan2((planet.mapY || 350) - 350, (planet.mapX || 600) - 600);
-    const orbit = orbits[Math.min(index, orbits.length - 1)] || (index + 1) * 60;
-    const r = 25 + (orbit / maxOrbit) * 31;
-    add(planet, Math.cos(angle) * r, 0, Math.sin(angle) * r, { radius: 3.2, color: '#d6e5ee', priority: 0 });
-  });
-
-  /* 2. 尚未开放、但在游戏数据中已存在的行星（尼克斯 I–III）：仅作星图背景天体 */
-  unreleased.forEach((body) => {
+  /* 0. 尚未开放、但游戏数据中已有星图位置的行星（Nyx I–III） */
+  const unreleasedList = UNRELEASED_BODIES[systemId] || [];
+  unreleasedList.forEach((body) => {
+    const def = defs[body.id];
+    if (!def || def.x == null) return;
     const loc = { id: body.id, system: systemId, name: body.name, cn: body.cn, type: 'planet', parent: system ? system.name : '', unreleased: true };
-    const r = orbitRadius(body.dist);
-    const a = rad(body.lon);
-    const node = add(loc, Math.cos(a) * r, 0, Math.sin(a) * r, { radius: body.radius || 3.2, color: '#9fb4c6', priority: 1 });
-    node.bodyColor = body.color || 0x8fa3b5;
+    const pos = fromDef(def);
+    const node = add(loc, pos.x, pos.y, pos.z, { radius: body.radius, color: '#9fb4c6', priority: 1 });
+    node.bodyColor = body.color;
     node.unreleased = true;
   });
 
-  /* 3. 卫星：按游戏编号（1a、1b…）由内到外排列，方位取各自经度；并把被捕获的伴星放到母行星旁 */
-  planets.forEach((planet) => {
-    const host = positions[planet.id];
-    if (!host) return;
-    const moons = all.filter((loc) => loc.type === 'moon' && loc.parent === planet.name);
-    moons.sort((a, b) => {
-      const oa = ORBITAL_DATA.moons[a.id] ? ORBITAL_DATA.moons[a.id].order : 9;
-      const ob = ORBITAL_DATA.moons[b.id] ? ORBITAL_DATA.moons[b.id].order : 9;
-      return oa - ob || a.name.localeCompare(b.name);
+  /* 1. 行星：直接用真实星图坐标 */
+  all.filter((loc) => loc.type === 'planet').forEach((planet) => {
+    const def = defs[planet.id];
+    if (def && def.x != null) {
+      const pos = fromDef(def);
+      add(planet, pos.x, pos.y, pos.z, { radius: planetRadius(planet.id), color: '#d6e5ee', priority: 0 });
+      return;
+    }
+    if (def && def.host) return; /* 被捕获天体（Fairo）在后文放在宿主旁 */
+    const index = all.filter((l) => l.type === 'planet').indexOf(planet);
+    const angle = Math.atan2((planet.mapY || 350) - 350, (planet.mapX || 600) - 600);
+    const r = 16 + index * 9;
+    add(planet, Math.cos(angle) * r, 0, Math.sin(angle) * r, { radius: planetRadius(planet.id), color: '#d6e5ee', priority: 0 });
+  });
+
+  /* 2. 卫星：保留真实相对母星的方位与由内到外次序，围绕母星展开 */
+  all.filter((loc) => loc.type === 'moon').forEach((moon) => {
+    const def = defs[moon.id];
+    const hostLoc = def && def.host ? SC.locationById(def.host) : null;
+    const host = hostLoc ? positions[hostLoc.id] : null;
+    if (!host || def.angle == null) return;
+    const siblings = Object.keys(defs).filter((id) => {
+      const d = defs[id];
+      const l = SC.locationById(id);
+      return d && d.host === def.host && d.angle != null && !d.dock && l && l.type === 'moon';
     });
-    const inner = host.radius + 2.5;
-    moons.forEach((moon, index) => {
-      const meta = ORBITAL_DATA.moons[moon.id];
-      const order = meta ? meta.order : index + 1;
-      const r = inner + (order - 1) * 1.7;
-      const angle = rad(meta && meta.lon != null ? meta.lon : 30 + (index / Math.max(moons.length, 1)) * 360);
-      add(moon, host.position.x + Math.cos(angle) * r, 0.25, host.position.z + Math.sin(angle) * r, {
-        radius: 0.48, color: '#9caab5', priority: 3, host: { id: planet.id, position: host.position }
-      });
-    });
-    Object.keys(captured).forEach((id) => {
-      const cap = captured[id];
-      if (cap.host !== planet.id) return;
-      const loc = SC.locationById(id);
-      if (!loc) return;
-      /* 放在气态巨行星环带外侧，避免与 Fuego 的光环重叠 */
-      const r = host.radius + 7.6;
-      const angle = rad(cap.lon);
-      const node = add(loc, host.position.x + Math.cos(angle) * r, 0.1, host.position.z + Math.sin(angle) * r, {
-        radius: cap.radius || 2.3, color: '#d6c7ae', priority: 1, host: { id: planet.id, position: host.position }
-      });
-      node.captured = true;
+    siblings.sort((a, b) => (defs[a].dist || 0) - (defs[b].dist || 0) || a.localeCompare(b));
+    const order = Math.max(0, siblings.indexOf(moon.id));
+    const r = host.radius + STARMAP_MOON_INNER + order * STARMAP_MOON_GAP;
+    const dir = dirFromAngle(def.angle);
+    add(moon, host.position.x + dir.x * r, host.position.y + 0.05, host.position.z + dir.z * r, {
+      radius: 0.42,
+      color: '#9caab5',
+      priority: 3,
+      host: { id: hostLoc.id, position: host.position }
     });
   });
 
-  /* 4. 着陆区：贴在母行星表面（沿用地图方位角） */
+  /* 3. 被捕获天体（Fairo 绕 Fuego）：沿真实相对方位放在 Pyro V 环带外 */
+  all.filter((loc) => loc.type === 'planet').forEach((body) => {
+    const def = defs[body.id];
+    if (!def || !def.captured || !def.host) return;
+    const hostLoc = SC.locationById(def.host);
+    const host = hostLoc ? positions[hostLoc.id] : null;
+    if (!host) return;
+    const dir = dirFromAngle(def.angle != null ? def.angle : -20.5);
+    const r = host.radius * 2.05 + STARMAP_FUEGO_CAPTURE_OFFSET;
+    const node = add(body, host.position.x + dir.x * r, 0.08, host.position.z + dir.z * r, {
+      radius: planetRadius(body.id),
+      color: '#d6c7ae',
+      priority: 1,
+      host: { id: hostLoc.id, position: host.position }
+    });
+    node.captured = true;
+  });
+
+  /* 4. 着陆区：贴母星表面标记（沿用 mapX/mapY 相对方向） */
   all.filter((loc) => loc.type === 'landing').forEach((loc) => {
     const parent = byName[loc.parent];
     const host = parent && positions[parent.id];
@@ -381,93 +320,77 @@ function layoutSystem(systemId) {
     const dir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
     const surface = host.position.clone().add(dir.multiplyScalar(host.radius * 1.04));
     const surfaceNode = add(loc, surface.x, surface.y, surface.z, {
-      radius: 0.22, color: shopBuy(loc.id) ? '#ff9f0a' : '#aebbc5', priority: 2, host: { id: parent.id, position: host.position }
+      radius: 0.22,
+      color: shopBuy(loc.id) ? '#ff9f0a' : '#aebbc5',
+      priority: 2,
+      host: { id: parent.id, position: host.position }
     });
     surfaceNode.surface = true;
   });
 
-  /* 5. 星系间跳跃点：方位取真实经度；统一排在 48 圈（星门站 52 圈），保证默认视野内可见 */
-  const JUMP_RING = 48;
-  const GATEWAY_RING = 52;
-  const jumpAngles = {};
-  all.filter((loc) => loc.type === 'jump').forEach((jump) => {
-    const meta = ORBITAL_DATA.jumps[jump.id];
-    const a = meta && meta.lon != null ? rad(meta.lon) : Math.atan2((jump.mapY || 350) - 350, (jump.mapX || 600) - 600);
-    jumpAngles[jump.id] = a;
-    add(jump, Math.cos(a) * JUMP_RING, 0.4, Math.sin(a) * JUMP_RING, { radius: 0.52, color: '#30d158', priority: 4 });
-  });
-
-  /* 6. 空间站：按类型落在拉格朗日点、母行星同步轨道或星门外缘 */
-  const stationColor = (loc) => shopBuy(loc.id) ? '#ff9f0a' : (isShop(loc.id) ? '#64d2ff' : '#a9c3d2');
-  const placeLagrange = (loc, hostLoc, host, lagrange) => {
-    const orbitR = Math.hypot(host.position.x, host.position.z);
-    const orbitA = Math.atan2(host.position.z, host.position.x);
-    const clearance = Math.max((hostLoc.radius || 3.2) * 2.6, 7.5);
-    let r = orbitR;
-    let a = orbitA;
-    if (lagrange === 1) { r = Math.max(orbitR - clearance, 14); }
-    else if (lagrange === 2) { r = orbitR + clearance; }
-    else if (lagrange === 3) { r = orbitR + clearance * 1.15; a = orbitA + Math.PI; }
-    else if (lagrange === 4) { a = orbitA + Math.PI / 3; }
-    else if (lagrange === 5) { a = orbitA - Math.PI / 3; }
-    add(loc, Math.cos(a) * r, 0.4, Math.sin(a) * r, {
-      radius: 0.5, color: stationColor(loc), priority: 2, host: { id: hostLoc.id, position: host.position }
-    });
-  };
-
+  /* 5. 空间站：绝对坐标站直接放置；同步轨道/拉格朗日站按真实相对方位贴母天体 */
+  const absoluteStations = [];
+  const dockedStations = [];
   all.filter((loc) => loc.type === 'station').forEach((loc) => {
-    const cfg = STATION_ORBITS[loc.id] || {};
-    const hostLoc = cfg.host ? SC.locationById(cfg.host) : (byName[loc.parent] || null);
-    const host = hostLoc ? positions[hostLoc.id] : null;
-    if (host && cfg.mode === 'l4') { placeLagrange(loc, hostLoc, host, 4); return; }
-    if (host && cfg.mode === 'l1') { placeLagrange(loc, hostLoc, host, 1); return; }
-    if (host && cfg.mode === 'orbit') {
-      const r = (hostLoc.radius || 3.2) + (cfg.offset || 2.6);
-      const a = cfg.angle != null ? cfg.angle : 2.3;
-      add(loc, host.position.x + Math.cos(a) * r, 0.4, host.position.z + Math.sin(a) * r, {
-        radius: 0.5, color: stationColor(loc), priority: 2, host: { id: hostLoc.id, position: host.position }
-      });
-      return;
+    const def = defs[loc.id];
+    if (def && def.x != null && !def.host) absoluteStations.push({ loc, def });
+    else if (def && def.host) dockedStations.push({ loc, def });
+    else {
+      const a = Math.atan2((loc.mapY || 350) - 350, (loc.mapX || 600) - 600);
+      add(loc, Math.cos(a) * 52, 0.5, Math.sin(a) * 52, { radius: 0.5, color: stationColor(loc), priority: 2 });
     }
-    if (REST_STOP_L[loc.id]) {
-      const restHostLoc = SC.locationById(REST_STOP_HOST[loc.id]) || hostLoc;
-      const restHost = restHostLoc ? positions[restHostLoc.id] : null;
-      if (restHost) { placeLagrange(loc, restHostLoc, restHost, REST_STOP_L[loc.id]); return; }
-    }
-    if (cfg.jump && jumpAngles[cfg.jump] != null) {
-      const a = jumpAngles[cfg.jump];
-      add(loc, Math.cos(a) * GATEWAY_RING, 0.5, Math.sin(a) * GATEWAY_RING, { radius: 0.5, color: stationColor(loc), priority: 2 });
-      return;
-    }
-    if (cfg.lon != null) {
-      const a = rad(cfg.lon);
-      add(loc, Math.cos(a) * GATEWAY_RING, 0.5, Math.sin(a) * GATEWAY_RING, { radius: 0.5, color: stationColor(loc), priority: 2 });
-      return;
-    }
-    if (host) {
-      const r = (hostLoc.radius || 3.2) + 3;
-      add(loc, host.position.x + Math.cos(2.3) * r, 0.4, host.position.z + Math.sin(2.3) * r, {
-        radius: 0.5, color: stationColor(loc), priority: 2, host: { id: hostLoc.id, position: host.position }
-      });
-      return;
-    }
-    const a = Math.atan2((loc.mapY || 350) - 350, (loc.mapX || 600) - 600);
-    add(loc, Math.cos(a) * 68, 0.5, Math.sin(a) * 68, { radius: 0.5, color: stationColor(loc), priority: 2 });
+  });
+  const twins = [];
+  absoluteStations.forEach(({ loc, def }) => {
+    if (def.twin) { twins.push({ loc, def }); return; }
+    const pos = fromDef(def);
+    add(loc, pos.x, pos.y, pos.z, { radius: 0.5, color: stationColor(loc), priority: /gateway/.test(loc.id) ? 1 : 2 });
+  });
+  twins.forEach(({ loc, def }) => {
+    const base = positions[def.twin];
+    if (!base) return;
+    /* 与同位站沿水平切向错开（Magnus Gateway 与 Nyx Gateway 在数据中坐标相同） */
+    const len = Math.hypot(base.position.x, base.position.z) || 1;
+    const tx = -base.position.z / len, tz = base.position.x / len;
+    add(loc, base.position.x - tx * STARMAP_TWIN_SHIFT, base.position.y, base.position.z - tz * STARMAP_TWIN_SHIFT, { radius: 0.5, color: stationColor(loc), priority: /gateway/.test(loc.id) ? 1 : 2 });
+  });
+  dockedStations.forEach(({ loc, def }) => {
+    const host = positions[def.host];
+    if (!host) return;
+    const dir = dirFromAngle(def.angle != null ? def.angle : 30);
+    let r;
+    if (def.host === 'fuego') r = host.radius * 2.05 + STARMAP_FUEGO_DOCK_OFFSET;
+    else if (host.loc && host.loc.type === 'moon') r = host.radius + STARMAP_DOCK_MOON_OFFSET;
+    else r = host.radius + STARMAP_DOCK_OFFSET;
+    add(loc, host.position.x + dir.x * r, Math.max(host.position.y, 0) + 0.4, host.position.z + dir.z * r, {
+      radius: 0.5,
+      color: stationColor(loc),
+      priority: 2,
+      host: { id: host.loc.id, position: host.position }
+    });
   });
 
-  /* 7. 兴趣点（地点列表已隐藏，保留兼容逻辑） */
-  all.filter((loc) => loc.type === 'poi').forEach((loc) => {
-    const parent = byName[loc.parent];
-    const host = parent && positions[parent.id];
-    const angle = (loc.id.length * 0.7) % (Math.PI * 2);
-    if (host) {
-      add(loc, host.position.x + Math.cos(angle) * 7, 0.5, host.position.z + Math.sin(angle) * 7, {
-        radius: 0.18, color: '#ff665c', priority: 4, host: { id: parent.id, position: host.position }
+  /* 6. 星系间跳跃点：与对应星门站同一真实坐标，切向错开以便点选 */
+  all.filter((loc) => loc.type === 'jump').forEach((jump) => {
+    const def = defs[jump.id];
+    if (def && def.pair && positions[def.pair]) {
+      const base = positions[def.pair].position;
+      const len = Math.hypot(base.x, base.z) || 1;
+      const tx = -base.z / len, tz = base.x / len;
+      add(jump, base.x + tx * STARMAP_JUMP_PAIR_SHIFT, base.y, base.z + tz * STARMAP_JUMP_PAIR_SHIFT, {
+        radius: 0.52,
+        color: '#30d158',
+        priority: 4
       });
-    } else {
-      const a = Math.atan2((loc.mapY || 350) - 350, (loc.mapX || 600) - 600);
-      add(loc, Math.cos(a) * 53, 0.5, Math.sin(a) * 53, { radius: 0.18, color: '#ff665c', priority: 4 });
+      return;
     }
+    if (def && def.x != null) {
+      const pos = fromDef(def);
+      add(jump, pos.x, pos.y, pos.z, { radius: 0.52, color: '#30d158', priority: 4 });
+      return;
+    }
+    const a = Math.atan2((jump.mapY || 350) - 350, (jump.mapX || 600) - 600);
+    add(jump, Math.cos(a) * 48, 0.4, Math.sin(a) * 48, { radius: 0.52, color: '#30d158', priority: 4 });
   });
 
   nodes.sort((a, b) => b.priority - a.priority);
@@ -733,7 +656,7 @@ function buildSystem(systemId) {
   const pyro = systemId === 'pyro';
   const starUniforms = { uMap: { value: textures.sun || starFallbackTexture || null }, uTime: { value: 0 } };
   const star = new THREE.Mesh(
-    new THREE.SphereGeometry(7.2, 72, 48),
+    new THREE.SphereGeometry(STARMAP_STAR_RADIUS, 72, 48),
     new THREE.ShaderMaterial({
       uniforms: starUniforms,
       vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
@@ -742,7 +665,7 @@ function buildSystem(systemId) {
   );
   systemGroup.add(star);
   const prominence = new THREE.Mesh(
-    new THREE.TorusGeometry(8.1, 0.06, 8, 96),
+    new THREE.TorusGeometry(STARMAP_STAR_RADIUS * 1.26, 0.06, 8, 96),
     new THREE.MeshBasicMaterial({ color: pyro ? 0xff7a45 : 0xffd28a, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   prominence.rotation.x = Math.PI / 2.45;
@@ -818,15 +741,15 @@ function buildSystem(systemId) {
         mesh = makeStationModel(loc.id);
         mesh.scale.setScalar(0.56);
       }
-      const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: beaconColor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.32 }));
-      beacon.scale.set(1.45, 1.45, 1);
+      const beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: beaconColor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }));
+      beacon.scale.set(2.05, 2.05, 1);
       beacon.position.copy(node.position);
       beacon.userData.stationBeacon = true;
       systemGroup.add(beacon);
       node.beacon = beacon;
       const halo = new THREE.Mesh(
-        new THREE.RingGeometry(0.5, 0.62, 48),
-        new THREE.MeshBasicMaterial({ color: beaconColor, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.RingGeometry(0.56, 0.7, 48),
+        new THREE.MeshBasicMaterial({ color: beaconColor, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false })
       );
       halo.rotation.x = Math.PI / 2;
       halo.position.copy(node.position);
@@ -942,7 +865,8 @@ function updateLabelVisibility() {
   if (!atlasState.layout) return;
   const distance = atlasState.distance;
   const compact = atlasW < 620;
-  const baseLevel = distance < 54 ? 4 : distance < 78 ? 3 : distance < 103 ? 2 : 1;
+  const home = atlasHomeDistance();
+  const baseLevel = distance < home * 0.39 ? 4 : distance < home * 0.56 ? 3 : distance < home * 0.75 ? 2 : 1;
   const level = compact ? Math.max(1, baseLevel - 1) : baseLevel;
   const focus = atlasState.focus;
   atlasState.layout.nodes.forEach((node) => {
@@ -951,7 +875,6 @@ function updateLabelVisibility() {
     const visible = focus
       ? (!!(node.host && node.host.id === focus) && !atlasState.dragging && !atlasState.auto)
       : (atlasState.selected === node.id || atlasState.hover === node.id
-        || (!compact && node.loc.type === 'station' && node.shop)
         || node.priority <= level);
     label.classList.toggle('show', visible);
     label.classList.toggle('hidden', !visible);
@@ -1057,7 +980,7 @@ function updateLabelPositions() {
   /* 恒星圆盘区域：标签尽量避开 */
   let starBox = null;
   s.center.set(0, 0, 0).project(camera);
-  s.starEdge.copy(s.right).multiplyScalar(9.2).project(camera);
+  s.starEdge.copy(s.right).multiplyScalar(STARMAP_STAR_RADIUS * 1.45).project(camera);
   const scx = (s.center.x * .5 + .5) * cvW;
   const scy = (-s.center.y * .5 + .5) * cvH;
   const sex = (s.starEdge.x * .5 + .5) * cvW;
@@ -1138,13 +1061,25 @@ function updateLabelPositions() {
   });
 }
 
+/* 按画布宽高比计算全景距离：手机竖屏也能看到完整星系（此前固定距离会裁掉外圈） */
+function atlasHomeDistance() {
+  const aspect = (camera && isFinite(camera.aspect) && camera.aspect > 0) ? camera.aspect : (atlasW && atlasH ? atlasW / atlasH : 1);
+  const halfTan = Math.tan(22 * Math.PI / 180); /* 相机 FOV 44° 的一半 */
+  const horizontalHalfTan = halfTan * Math.max(aspect, 0.35);
+  const fit = STARMAP_WORLD_RADIUS * 1.12 / horizontalHalfTan + 6;
+  return Math.max(ATLAS_HOME_DISTANCE, Math.round(fit));
+}
+function atlasHomeThreshold() {
+  return atlasHomeDistance() * (ATLAS_HOME_THRESHOLD / ATLAS_HOME_DISTANCE);
+}
+
 function zoomRange() {
   if (atlasState.focus && atlasState.layout) {
     const node = atlasState.layout.positions[atlasState.focus];
     const radius = node ? node.radius : 3.6;
     return { min: Math.max(7, radius * 1.55), max: Math.max(34, radius * 13) };
   }
-  return { min: 46, max: 160 };
+  return { min: 50, max: Math.max(175, Math.ceil(atlasHomeDistance() * 1.12)) };
 }
 
 function easeInOutCubic(t) {
@@ -1262,9 +1197,9 @@ function leaveFocus() {
   updateAutoButton();
   updateFocusHud();
   updateLabelVisibility();
-  const yaw = atlasState.fullscreen ? 0.35 : atlasState.yaw;
-  const pitch = atlasState.fullscreen ? 0.78 : atlasState.pitch;
-  startCameraTween({ target: new THREE.Vector3(0, 0, 0), distance: ATLAS_HOME_DISTANCE, yaw, pitch }, 1.15);
+  const yaw = atlasState.fullscreen ? ATLAS_HOME_YAW : atlasState.yaw;
+  const pitch = atlasState.fullscreen ? ATLAS_HOME_PITCH : atlasState.pitch;
+  startCameraTween({ target: new THREE.Vector3(0, 0, 0), distance: atlasHomeDistance(), yaw, pitch }, 1.15);
   const stage = $('#atlas-stage');
   if (stage) stage.classList.remove('is-focused');
   const hint = $('#atlas-hint');
@@ -1440,7 +1375,7 @@ function toggleFullscreen(force) {
       atlasState.expanding = false;
       window.setTimeout(() => {
         resizeAtlas();
-        startCameraTween({ target: new THREE.Vector3(0, 0, 0), distance: ATLAS_HOME_DISTANCE, yaw: atlasState.yaw, pitch: atlasState.pitch }, 0.9);
+        startCameraTween({ target: new THREE.Vector3(0, 0, 0), distance: atlasHomeDistance(), yaw: atlasState.yaw, pitch: atlasState.pitch }, 0.9);
       }, 30);
     }, 680);
   } else {
@@ -1525,7 +1460,7 @@ function bindAtlas() {
       const range = zoomRange();
       const scale = pinchStart.dist / Math.max(pinchDistance(), 1);
       atlasState.distanceGoal = Math.max(range.min, Math.min(range.max, pinchStart.distance * scale));
-      if (atlasState.distanceGoal >= ATLAS_HOME_THRESHOLD) atlasState.targetGoal.set(0, 0, 0);
+      if (atlasState.distanceGoal >= atlasHomeThreshold()) atlasState.targetGoal.set(0, 0, 0);
       suppressClick = true;
       return;
     }
@@ -1616,7 +1551,7 @@ function bindAtlas() {
       atlasState.targetGoal.copy(anchor).add(offset);
     }
     atlasState.distanceGoal = nextDistance;
-    if (atlasState.distanceGoal >= ATLAS_HOME_THRESHOLD) atlasState.targetGoal.set(0, 0, 0);
+    if (atlasState.distanceGoal >= atlasHomeThreshold()) atlasState.targetGoal.set(0, 0, 0);
     clearTimeout(zoomAnchorTimer);
     zoomAnchorTimer = window.setTimeout(() => { zoomAnchor = null; }, 220);
     atlasState.auto = false;
@@ -1651,7 +1586,7 @@ function bindAtlas() {
       if (action === 'reset') {
         restorePlanetDetail();
         atlasState.tween = null;
-        atlasState.yawGoal = 0.35; atlasState.pitchGoal = 0.78; atlasState.distanceGoal = ATLAS_HOME_DISTANCE;
+        atlasState.yawGoal = ATLAS_HOME_YAW; atlasState.pitchGoal = ATLAS_HOME_PITCH; atlasState.distanceGoal = atlasHomeDistance();
         atlasState.focus = null; atlasState.selected = null; atlasState.hover = null; atlasState.targetGoal.set(0, 0, 0);
         atlasState.auto = !motionReduced(); updateAutoButton(); updateFocusHud();
         const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
@@ -1684,6 +1619,17 @@ function resizeAtlas(width, height) {
   renderer.setSize(atlasW, atlasH);
   camera.aspect = atlasW / atlasH;
   camera.updateProjectionMatrix();
+  /* 窗口或屏幕方向变化：如果仍在全景视角，按新宽高比重算距离，保证星系完整可见 */
+  const newHome = atlasHomeDistance();
+  const prevHome = atlasState.homeDistance || ATLAS_HOME_DISTANCE;
+  if (!atlasState.focus) {
+    const atHome = Math.abs(atlasState.distanceGoal - prevHome) < 2;
+    if (atHome && Math.abs(newHome - prevHome) > 0.5) {
+      atlasState.distanceGoal = newHome;
+      if (!atlasState.tween) atlasState.distance = newHome;
+    }
+  }
+  atlasState.homeDistance = newHome;
 }
 
 function animate(t) {
@@ -2032,7 +1978,7 @@ function switchSystem(id, updateUrl) {
   $$('[data-system]', els.tabs).forEach((button) => button.classList.toggle('active', button.dataset.system === id));
   if (renderer) buildSystem(id);
   atlasState.focus = null;
-  atlasState.yawGoal = 0.35; atlasState.pitchGoal = 0.78; atlasState.distanceGoal = ATLAS_HOME_DISTANCE;
+  atlasState.yawGoal = ATLAS_HOME_YAW; atlasState.pitchGoal = ATLAS_HOME_PITCH; atlasState.distanceGoal = atlasHomeDistance();
   if (atlasState.targetGoal) atlasState.targetGoal.set(0, 0, 0);
   atlasState.auto = !motionReduced(); updateAutoButton();
   updateFocusHud();

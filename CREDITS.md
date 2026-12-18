@@ -126,11 +126,13 @@
 - 星图全景贴图：`assets/img/planets/*-1k.webp` 与 `assets/img/systems/star-1k.webp` 由对应的 2048×1024 基础贴图缩放为 1024×512 的 WebP，用于星图总览视角；原始基础贴图保留未改动。
 - 网页字体：`assets/fonts/Rajdhani-SemiBold.woff2`、`assets/fonts/JetBrainsMono-Variable.woff2` 由同目录 TTF 子集化生成（仅保留拉丁、数字与常用符号字形），仍遵循 SIL Open Font License 1.1，许可文本保留在 `assets/fonts/`。
 
-## 星图轨道与空间站位置（2026-12-18）
+## 星图位置（2026-12-18 重做）
 
-- 三维星图中行星、卫星、跳跃点的相对方位与距离比例依据 Star Citizen Wiki `celestial-objects` 接口（`api.star-citizen.wiki`，底层为游戏数据）：行星使用各天体的 `distance`（AU）与 `longitude`（度），卫星使用游戏编号（Stanton 1a–4c）与各自经度。
-- 依据该数据修正：Stanton 四颗行星与卫星的真实相对方位（Crusader 卫星由内到外为 Cellin、Daymar、Yela）；Pyro IV（Fairo）现绕 Pyro V（Fuego）运行、不再作为独立绕恒星行星显示；三个星系跳跃点的真实经度；Everus Harbor、Seraphim Station、Baijini Point、Port Tressler 等轨道站贴近各自母行星，Checkmate 位于 Monox L4、Starlight 位于 Bloom L1、Ruin 绕 Terminus、Orbituary 绕 Bloom。
-- 尼克斯星系补充显示游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III（仅作星图背景天体，不提供地点档案）。
+- 星系内天体与站点的位置以 StarcitizenWiki/scunpacked-data 的 `starmap_positions.json`（commit 1ee423c，游戏版本 4.10.3-LIVE.13165946，2026-12-08 更新；2026-12-18 抓取）为唯一依据，整理为 `assets/js/data-starmap-positions.js`。坐标以恒星为原点，按 Hurston 的 12,850,457,093 星图单位 = 0.86 AU 校准为 AU；原始 x / y 为游戏星图平面，z 为高度。
+- 行星、星门站与远离母体的站点直接使用真实坐标：Stanton 的 Hurston 在 0° 方向（+x）、Crusader 约 188°、ArcCorp 约 −50°、microTech 约 59°；Pyro Gateway 1.886 AU（−83.3°）、Terra Gateway 3.439 AU（−5.9°）、Nyx Gateway 4.454 AU（159.4°，高度 +1.35 AU）；Pyro 与 Nyx 各站点同理。上一版依据 Star Citizen Wiki `celestial-objects` 的 `longitude` 字段确定方位，该字段不是游戏内星图方位（导致行星相对位置明显错误），已弃用。
+- 与母星几乎重合的卫星与同步轨道/拉格朗日站使用 starmap 数据中相对母体的真实方位角，渲染时贴母体外缘展开以便点击：Stanton 12 颗卫星、Everus Harbor（位相 −119°）、Seraphim Station（−13°）、Baijini Point（−157°）、Port Tressler（−136°）、Grim HEX 绕 Yela、Security Post Kareah 绕 Cellin、Ruin 绕 Terminus、Orbituary 绕 Bloom、Starlight 朝 Bloom 的 L1 方向、Gaslight 朝 Pyro V 环带外侧。Checkmate、Patch City、Rat's Nest、Rod's Fuel、Endgame、Megumi Refueling、Dudley & Daughters 等独立站点直接使用其真实坐标。
+- Fairo 取 starmap 的 Moon: Fairo（绕 Pyro V，相对方位约 −20.5°）；Delamar 在 `starmap_positions` 中没有独立的 Planet 记录，采用其地表着陆区 Levski 的同一真实坐标（约 1.004 AU、−130°）。Magnus Gateway 与 Nyx Gateway 在数据中坐标相同，与对应跳跃点均作切向错开显示。
+- 尼克斯星系补充显示游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III（按真实星图坐标；仅作星图背景天体，不提供地点档案）。
 
 ## 概念船资料与配装参考（2026-12-18）
 
