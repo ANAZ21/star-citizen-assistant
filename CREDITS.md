@@ -132,6 +132,12 @@
 - 依据该数据修正：Stanton 四颗行星与卫星的真实相对方位（Crusader 卫星由内到外为 Cellin、Daymar、Yela）；Pyro IV（Fairo）现绕 Pyro V（Fuego）运行、不再作为独立绕恒星行星显示；三个星系跳跃点的真实经度；Everus Harbor、Seraphim Station、Baijini Point、Port Tressler 等轨道站贴近各自母行星，Checkmate 位于 Monox L4、Starlight 位于 Bloom L1、Ruin 绕 Terminus、Orbituary 绕 Bloom。
 - 尼克斯星系补充显示游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III（仅作星图背景天体，不提供地点档案）。
 
+## 概念船资料与配装参考（2026-12-18）
+
+- `assets/js/data-ship-concepts.js`：仍处于概念阶段的 9 艘飞船（Merchantman、Odyssey、Orion、Crucible、Vulcan、Nautilus、Genesis、Javelin、Kraken）的外形尺寸、乘员范围与当前借船（loaner）来自 Star Citizen Wiki vehicles API（`api.star-citizen.wiki/api/vehicles/<slug>`，Alpha 4.10.3-LIVE 快照，2026-12-18 抓取）；只收录 API 返回的概念阶段字段，不包含速度、护盾、DPS 等尚未实装的数值。
+- `data-ships-cn.js` 中 Liberator 状态改为可飞，依据同一 API 的 `production_status`（4.10.3 为 flight-ready）；因此不列入概念船资料。
+- 配装参考（飞船核心组件 ↔ 配件库）与采购清单只使用站内已有数据：按配件类型、名称与尺寸匹配 Star Citizen Wiki vehicle API 的飞船默认核心组件 / 默认武装与配件库；清单价格与购买点来自当前 `SC_SHOPS` 与配件 `shops` 快照，不引入额外第三方数据。匹配结果仅供配装参考，不代表游戏内的全部兼容性。
+
 ## 飞船尺寸来源
 
 - `assets/js/data-ship-sizes.js` 的 200 艘船尺寸来自游戏 DataForge `Size` 字段，数据经 `StarcitizenWiki/scunpacked-data` 的 `ships/*.json` 读取；映射为 Size 1–2 小型、3 中型、4–5 大型、6 主力舰，`IsVehicle` 载具归为地面载具。剩余未进入当前 DataForge 的概念船保留原基础数据。

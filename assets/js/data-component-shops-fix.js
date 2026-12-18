@@ -65,4 +65,7 @@
       item.minPrice = null;
     }
   });
+
+  /* 供按需加载器判断购买点数据是否已整理（重复执行本脚本虽然幂等，但没有必要） */
+  window.SC_COMPONENT_SHOPS_FIXED = true;
 })();

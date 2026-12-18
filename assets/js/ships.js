@@ -117,12 +117,14 @@
     els.compareInner = document.getElementById('compare-modal-inner');
 
     buildFilterOptions();
+    applyUrlState();
     bindEvents();
     render();
 
     var params = new URLSearchParams(window.location.search);
     var shipId = params.get('ship');
     if (shipId && SC.shipById(shipId)) setTimeout(function () { openShip(shipId, false); }, 80);
+    else if (state.compareAutoOpen) setTimeout(openCompare, 160);
   }
 
   function shop(id) { return SC.shipShop(id); }
@@ -201,6 +203,80 @@
     els.shopFilter.querySelector('small').textContent = countAvailable();
   }
 
+  /* ---------- URL 状态：筛选、对比可刷新保留或整段分享 ---------- */
+  var SORT_VALUES = ['default', 'auec-asc', 'auec-desc', 'usd-asc', 'usd-desc', 'cargo-desc', 'speed-desc'];
+  var SIZE_VALUES = ['全部', 'S', 'M', 'L', 'CAP', 'GND'];
+
+  function applyUrlState() {
+    var params = new URLSearchParams(window.location.search);
+    var q = params.get('q');
+    if (q) { state.q = flatText(q.trim()); els.search.value = q; }
+    var role = params.get('role');
+    if (role && (role === '全部' || SC.roles.indexOf(role) !== -1)) {
+      state.role = role;
+      SC.$$('.chip', els.roleChips).forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-role') === role); });
+    }
+    var size = params.get('size');
+    if (size && SIZE_VALUES.indexOf(size) !== -1) {
+      state.size = size;
+      SC.$$('.chip', els.sizeChips).forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-size') === size); });
+    }
+    var maker = params.get('maker');
+    if (maker && Array.prototype.some.call(els.maker.options, function (opt) { return opt.value === maker; })) {
+      state.maker = maker;
+      els.maker.value = maker;
+    }
+    var status = params.get('status');
+    if (status && SC.statuses.indexOf(status) !== -1) {
+      state.status = status;
+      els.status.value = status;
+    }
+    var sort = params.get('sort');
+    if (sort && SORT_VALUES.indexOf(sort) !== -1) {
+      state.sort = sort;
+      els.sort.value = sort;
+    }
+    if (params.get('fav') === '1') { state.favOnly = true; els.favFilter.classList.add('active'); }
+    if (params.get('shop') === '1') { state.shopOnly = true; els.shopFilter.classList.add('active'); }
+    var compare = params.get('compare');
+    state.compareAutoOpen = false;
+    if (compare) {
+      var localBefore = state.compare.slice();
+      var ids = compare.split(',').map(function (x) { return x.trim(); }).filter(function (id, index, list) {
+        return id && SC.shipById(id) && list.indexOf(id) === index;
+      }).slice(0, 3);
+      if (ids.length) {
+        state.compare = ids;
+        saveCompare();
+        /* 从别人分享的链接首次打开（本地尚无同一组对比）时自动展开对比弹窗；本机刷新不反复打扰。 */
+        state.compareAutoOpen = ids.length >= 2 && localBefore.join(',') !== ids.join(',');
+      }
+    }
+    if (SC.syncSelects) SC.syncSelects();
+  }
+
+  function syncUrlState() {
+    var url;
+    try { url = new URL(window.location.href); } catch (e) { return; }
+    var p = url.searchParams;
+    function setOrDelete(key, value) { if (value) p.set(key, value); else p.delete(key); }
+    setOrDelete('q', els.search ? els.search.value.trim() : '');
+    setOrDelete('role', state.role !== '全部' ? state.role : '');
+    setOrDelete('size', state.size !== '全部' ? state.size : '');
+    setOrDelete('maker', state.maker || '');
+    setOrDelete('status', state.status || '');
+    setOrDelete('sort', state.sort !== 'default' ? state.sort : '');
+    setOrDelete('fav', state.favOnly ? '1' : '');
+    setOrDelete('shop', state.shopOnly ? '1' : '');
+    setOrDelete('compare', state.compare.length ? state.compare.join(',') : '');
+    /* 逗号在查询串中合法；保留 compare=id1,id2,id3 的可读形式，方便分享 */
+    var query = p.toString().replace(/%2C/gi, ',');
+    var next = url.pathname + (query ? '?' + query : '') + url.hash;
+    var current = window.location.pathname + window.location.search + window.location.hash;
+    if (next === current) return;
+    try { window.history.replaceState({}, '', next); } catch (e) {}
+  }
+
   /* ---------- 事件 ---------- */
   function bindEvents() {
     els.search.addEventListener('input', SC.debounce(function () {
@@ -244,6 +320,7 @@
     els.reset.addEventListener('click', resetFilters);
 
     els.grid.addEventListener('click', function (e) {
+      if (e.target.closest('[data-shoplist-toggle]')) return;
       var card = e.target.closest('.ship-card'); if (!card) return;
       var id = card.getAttribute('data-id');
       var action = e.target.closest('[data-action]');
@@ -407,8 +484,21 @@
     return parts.join(' · ') || ship.weapons || '—';
   }
 
+  /* 详情层：有 SC_SHIP_DETAILS 时以它为准；概念船再用 SC_SHIP_CONCEPTS 补入 API 已有的尺寸与乘员。 */
+  function shipConcept(ship) {
+    return (window.SC_SHIP_CONCEPTS && SC_SHIP_CONCEPTS[ship.id]) || null;
+  }
+
   function shipDetails(ship) {
-    return (window.SC_SHIP_DETAILS && SC_SHIP_DETAILS[ship.id]) || {};
+    var base = (window.SC_SHIP_DETAILS && SC_SHIP_DETAILS[ship.id]) || null;
+    var concept = shipConcept(ship);
+    if (!concept) return base || {};
+    var detail = { __concept: concept };
+    if (base) Object.keys(base).forEach(function (key) { detail[key] = base[key]; });
+    ['dim', 'mass', 'crew'].forEach(function (key) {
+      if (detail[key] == null && concept[key] != null) detail[key] = concept[key];
+    });
+    return detail;
   }
 
   function oneDecimal(value) {
@@ -494,6 +584,7 @@
   function shipCardMarkup(ship, index, noReveal) {
     var selected = state.compare.indexOf(ship.id) !== -1;
     var fav = SC.isFav('ship', ship.id);
+    var listed = !!(window.SC.shopping && SC.shopping.has('ship', ship.id));
     var status = statusClass(ship.status);
     var sh = shop(ship.id);
     var minBuy = sh.buy[0] ? sh.buy[0].price : ship.auec;
@@ -517,6 +608,7 @@
         '<div class="sc-actions">' +
           '<button class="sc-action fav' + (fav ? ' on' : '') + '" type="button" data-action="fav" data-id="' + ship.id + '" aria-pressed="' + (fav ? 'true' : 'false') + '" aria-label="' + (fav ? '取消收藏 ' : '收藏 ') + SC.escapeHtml(ship.name) + '">' + SC.favIcon(fav) + '</button>' +
           '<button class="sc-action compare' + (selected ? ' on' : '') + '" type="button" data-action="compare" data-id="' + ship.id + '" aria-pressed="' + (selected ? 'true' : 'false') + '" aria-label="' + (selected ? '移出对比 ' : '加入对比 ') + SC.escapeHtml(ship.name) + '">' + (selected ? SC.icon.check : SC.icon.plus) + '</button>' +
+          '<button class="sc-action list' + (listed ? ' on' : '') + '" type="button" data-shoplist-toggle data-kind="ship" data-id="' + ship.id + '" data-shoplist-name="' + SC.escapeHtml(ship.name) + '" aria-pressed="' + (listed ? 'true' : 'false') + '" aria-label="' + (listed ? '从采购清单移除 ' : '加入采购清单 ') + SC.escapeHtml(ship.name) + '">' + SC.shoplistIcon() + '</button>' +
         '</div>' +
         '<div class="sc-heading">' +
           '<span class="sc-maker">' + SC.escapeHtml(SC.manuName(ship.maker)) + '</span>' +
@@ -567,6 +659,12 @@
     return INTERNAL_COMPONENT_ZH[name] || (SC.weaponName ? SC.weaponName(name) : name);
   }
 
+  function partSizeText(size) {
+    if (size == null || size === '') return '—';
+    var text = String(size);
+    return /^[0-9]+$/.test(text) ? 'S' + text : text;
+  }
+
   function dossierComponents(ship) {
     var components = shipDetails(ship).components || [];
     var seen = {};
@@ -577,11 +675,125 @@
       seen[key] = true;
       return true;
     }).map(function (component) {
-      var size = component.size ? 'S' + component.size : '—';
+      var size = partSizeText(component.size);
       var count = component.mounts > 1 ? '×' + component.mounts : '';
-      return '<div class="ds-comp"><span>' + COMPONENT_LABELS[component.type] + '</span><b>' + SC.escapeHtml(componentName(component.name)) + '</b><small>' + size + (count ? ' ' + count : '') + '</small></div>';
+      var inner = '<span>' + COMPONENT_LABELS[component.type] + '</span><b>' + SC.escapeHtml(componentName(component.name)) + '</b><small>' + size + (count ? ' ' + count : '') + '</small>';
+      /* 只有能映射到配件库的 5 类核心组件可点开“同尺寸配件参考”；其余类型保持只读。 */
+      if (SC.COMPONENT_TYPE_MAP && SC.COMPONENT_TYPE_MAP[component.type] && component.name) {
+        return '<button class="ds-comp ds-comp-btn" type="button" data-part-type="' + SC.escapeHtml(component.type) + '" data-part-name="' + SC.escapeHtml(component.name) + '" data-part-size="' + SC.escapeHtml(component.size == null ? '' : component.size) + '" aria-label="查看 ' + SC.escapeHtml(COMPONENT_LABELS[component.type] + ' ' + componentName(component.name)) + ' 的同尺寸在售配件">' + inner + '</button>';
+      }
+      return '<div class="ds-comp">' + inner + '</div>';
     });
     return rows.length ? rows.join('') : '';
+  }
+
+  /* ---------- 配件参考面板：飞船核心组件 ↔ 配件库 ---------- */
+  var partDialogEl = null;
+  var partPanelToken = 0;
+
+  function gradeRank(grade) {
+    var order = { A: 0, B: 1, C: 2, D: 3 };
+    return order[grade] == null ? 9 : order[grade];
+  }
+
+  function ensurePartDialog() {
+    if (partDialogEl) return partDialogEl;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'modal part-dialog';
+    dlg.id = 'part-dialog';
+    dlg.setAttribute('aria-label', '配件参考');
+    dlg.innerHTML = '<div class="modal-inner part-panel" id="part-dialog-inner"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', function (event) { if (event.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', function () {
+      var shipDialog = document.getElementById('ship-modal');
+      if (!shipDialog || !shipDialog.open) document.body.classList.remove('modal-open');
+    });
+    partDialogEl = dlg;
+    return dlg;
+  }
+
+  function partRowMarkup(item, isDefault) {
+    var locs = {};
+    (item.shops || []).forEach(function (s) { if (s.locId) locs[s.locId] = 1; });
+    var points = Object.keys(locs).length || (item.shops || []).length;
+    return '<a class="part-row' + (isDefault ? ' is-default' : '') + '" href="components.html?component=' + encodeURIComponent(item.id) + '">' +
+      '<span class="part-row-main"><b>' + SC.escapeHtml(item.name || item.en || '') + '</b>' +
+        (item.en && item.en !== item.name ? '<small>' + SC.escapeHtml(item.en) + '</small>' : '') +
+        '<em>' + SC.escapeHtml(SC.manuName(item.manu)) + (item.grade ? ' · ' + SC.escapeHtml(item.grade) + ' 级' : '') + (isDefault ? ' · <u>默认装配件</u>' : '') + '</em>' +
+      '</span>' +
+      '<span class="part-row-price"><b>' + (item.minPrice != null ? SC.fmtNumber(item.minPrice) : '—') + '</b><small>' + (item.minPrice != null ? 'aUEC 起 · ' + points + ' 个地点' : '商店无售') + '</small></span>' +
+    '</a>';
+  }
+
+  function renderPartPanelBody(part, ok, retry) {
+    var body = document.getElementById('part-panel-body');
+    if (!body) return;
+    if (!ok) {
+      body.innerHTML = '<div class="part-empty"><b>配件库加载失败</b><span>请检查网络连接后重试。</span><button class="btn-small" type="button" data-part-retry>重新加载</button></div>';
+      var retryBtn = body.querySelector('[data-part-retry]');
+      if (retryBtn) retryBtn.addEventListener('click', retry);
+      return;
+    }
+    var lib = window.SC_COMPONENTS || [];
+    var libType = SC.COMPONENT_TYPE_MAP[part.type];
+    var sizeText = String(part.size == null ? '' : part.size);
+    var hasSize = sizeText !== '';
+    var norm = SC.normPartName(part.name);
+    var matching = [];
+    if (norm) {
+      matching = lib.filter(function (item) {
+        if (item.type !== libType) return false;
+        if (hasSize && String(item.size) !== sizeText) return false;
+        var en = SC.normPartName(item.en);
+        var nm = SC.normPartName(item.name);
+        return (en && en === norm) || (nm && nm === norm);
+      });
+    }
+    var onSale = hasSize ? lib.filter(function (item) {
+      return item.type === libType && String(item.size) === sizeText && (item.shops || []).length;
+    }).sort(function (a, b) {
+      var da = gradeRank(a.grade), db = gradeRank(b.grade);
+      if (da !== db) return da - db;
+      var pa = a.minPrice == null ? Infinity : a.minPrice;
+      var pb = b.minPrice == null ? Infinity : b.minPrice;
+      if (pa !== pb) return pa - pb;
+      return String(a.name || a.en || '').localeCompare(String(b.name || b.en || ''));
+    }) : [];
+    var matchIds = {};
+    matching.forEach(function (item) { matchIds[item.id] = 1; });
+    var baseHtml = matching.length
+      ? '<div class="part-section"><h3 class="part-section-title">默认装配件 <small>DEFAULT</small></h3><div class="part-list">' + matching.map(function (item) { return partRowMarkup(item, true); }).join('') + '</div></div>'
+      : '';
+    var listHtml = onSale.length
+      ? '<div class="part-list">' + onSale.map(function (item) { return partRowMarkup(item, !!matchIds[item.id]); }).join('') + '</div>'
+      : '<div class="part-empty"><b>' + (hasSize ? '该尺寸暂无可查在售配件' : '该组件未标注标准尺寸') + '</b><span>可以到配件库查看同类别其他尺寸的配件。</span></div>';
+    body.innerHTML = baseHtml +
+      '<div class="part-section"><h3 class="part-section-title">同尺寸在售替代件 <small>' + SC.escapeHtml(partSizeText(part.size)) + ' · ' + onSale.length + ' 件</small></h3>' + listHtml + '</div>' +
+      '<p class="part-note">替代件只按配件类型与尺寸筛选，不代表游戏内一定兼容所有飞船；最低价与购买点数量来自当前数据快照。</p>' +
+      '<div class="part-foot"><a class="part-more" href="components.html?type=' + encodeURIComponent(libType) + '">在配件库查看全部' + SC.escapeHtml(COMPONENT_LABELS[part.type] || '') + ' ' + SC.icon.arrow + '</a></div>';
+  }
+
+  function openPartPanel(ship, part) {
+    var dlg = ensurePartDialog();
+    var inner = document.getElementById('part-dialog-inner');
+    var token = ++partPanelToken;
+    inner.innerHTML =
+      '<button class="modal-close" type="button" data-part-close aria-label="关闭配件参考">' + SC.icon.close + '</button>' +
+      '<div class="part-kicker">飞船核心组件 · ' + SC.escapeHtml(ship.name) + '</div>' +
+      '<h2 class="part-title">' + SC.escapeHtml(COMPONENT_LABELS[part.type] || part.type) + ' <span>' + SC.escapeHtml(componentName(part.name)) + ' · ' + SC.escapeHtml(partSizeText(part.size)) + '</span></h2>' +
+      '<p class="part-lead">按同类型、同尺寸查找配件库中的在售替代件，供配装参考；实际兼容性以游戏内为准。</p>' +
+      '<div class="part-body" id="part-panel-body"><div class="part-loading">正在载入配件库并匹配同尺寸配件…</div></div>';
+    inner.querySelector('[data-part-close]').addEventListener('click', function () { dlg.close(); });
+    if (!dlg.open) {
+      dlg.showModal();
+      document.body.classList.add('modal-open');
+    }
+    inner.scrollTop = 0;
+    SC.ensureComponentLibrary(function (ok) {
+      if (token !== partPanelToken || !dlg.open) return;
+      renderPartPanelBody(part, ok, function () { openPartPanel(ship, part); });
+    });
   }
 
   function dossierCombat(ship) {
@@ -600,6 +812,26 @@
       return '<div><span>' + cell[0] + '</span><b>' + cell[1] + '</b></div>';
     }).join('') + '</div>' +
       '<p class="ds-note">固定武器和可联动炮塔由飞行员直接控制；需要炮手的炮塔、点防与舱门武器不计入飞行员可控制 DPS。合计 DPS 假设所有武器都有人使用。</p>';
+  }
+
+  /* 概念船提示：当前借船（loaner）。只对站内状态为“概念”且 SC_SHIP_CONCEPTS 收录的船显示。 */
+  function conceptMarkup(ship) {
+    if (ship.status !== '概念') return '';
+    var concept = shipConcept(ship);
+    if (!concept) return '';
+    var loaners = concept.loaner || [];
+    var chips = loaners.length
+      ? loaners.map(function (loaner) {
+          if (loaner.id && SC.shipById(loaner.id)) {
+            return '<a class="ds-loaner-chip" href="ships.html?ship=' + encodeURIComponent(loaner.id) + '" data-loaner-ship="' + SC.escapeHtml(loaner.id) + '">' + SC.escapeHtml(loaner.name || loaner.id) + '</a>';
+          }
+          return '<span class="ds-loaner-chip is-text">' + SC.escapeHtml(loaner.name || '') + '</span>';
+        }).join('')
+      : '<span class="ds-loaner-empty">暂无公开借船记录</span>';
+    return '<section class="ds-concept" aria-label="概念船说明">' +
+      '<div class="ds-concept-copy"><span class="ds-concept-tag">概念阶段</span><b>当前借船 <em>LOANER</em></b><small>船体尚未实装期间，官网购买可借用的飞船；数据快照 Alpha 4.10.3。</small></div>' +
+      '<div class="ds-loaners">' + chips + '</div>' +
+    '</section>';
   }
 
   function dossierFigures(ship) {
@@ -637,6 +869,7 @@
     updateFilterCounts();
     els.count.textContent = '共 ' + SC.ships.length + ' 艘 · 当前 ' + list.length + ' 艘';
     updateTray();
+    syncUrlState();
 
     var oldMore = document.getElementById('ship-load-more');
     if (oldMore) oldMore.remove();
@@ -729,6 +962,7 @@
     var intro = (blurb ? '<p class="ds-blurb">' + SC.escapeHtml(blurb) + '</p>' : '') +
       (fit ? '<p class="ds-fit">' + SC.escapeHtml(fit) + '</p>' : '');
     var compHtml = dossierComponents(s);
+    var inList = !!(window.SC.shopping && SC.shopping.has('ship', id));
 
     var buyRows = sh.buy.map(function (b) {
       var l = SC.locationById(b.locId) || {};
@@ -756,7 +990,7 @@
           '<div class="ds-hero-copy">' +
             '<div class="ds-kicker">' + SC.escapeHtml(SC.manuName(s.maker)) + '<i></i>舰船档案</div>' +
             '<h2>' + SC.escapeHtml(s.name) + (s.cn && s.cn !== s.name ? '<span>' + SC.escapeHtml(s.cn) + '</span>' : '') + '</h2>' +
-            '<div class="ds-badges"><span class="ds-badge role">' + SC.escapeHtml(s.role) + '</span><span class="ds-badge">' + SC.escapeHtml(sizeLabel(s.size)) + '</span><span class="ds-badge ' + status + '">' + SC.escapeHtml(s.status) + '</span>' + (fav ? '<span class="ds-badge fav">已收藏</span>' : '') + '</div>' +
+            '<div class="ds-badges"><span class="ds-badge role">' + SC.escapeHtml(s.role) + '</span><span class="ds-badge">' + SC.escapeHtml(sizeLabel(s.size)) + '</span><span class="ds-badge ' + status + '">' + SC.escapeHtml(s.status) + '</span>' + (fav ? '<span class="ds-badge fav">已收藏</span>' : '') + '<button class="ds-badge ds-list-toggle' + (inList ? ' on' : '') + '" type="button" data-shoplist-toggle data-kind="ship" data-id="' + s.id + '" data-shoplist-name="' + SC.escapeHtml(s.name) + '" aria-pressed="' + (inList ? 'true' : 'false') + '">' + SC.shoplistIcon() + '<span data-shoplist-label>' + (inList ? '已在采购清单' : '加入采购清单') + '</span></button></div>' +
           '</div>' +
         '</header>' +
         '<div class="ds-body">' +
@@ -767,6 +1001,7 @@
               '<p>官网 standalone 未税参考价 · 快照 2026-11</p>' +
             '</div>' +
           '</section>' +
+          conceptMarkup(s) +
           dossierFigures(s) +
           '<section class="ds-block">' +
             '<header class="ds-block-head"><h3>详细参数</h3><small>SPECIFICATIONS</small></header>' +
@@ -799,6 +1034,21 @@
       '</article>';
 
     els.shipInner.querySelector('.modal-close').addEventListener('click', closeShipModal);
+    SC.$$('.ds-comp-btn', els.shipInner).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openPartPanel(s, {
+          type: btn.getAttribute('data-part-type'),
+          name: btn.getAttribute('data-part-name'),
+          size: btn.getAttribute('data-part-size')
+        });
+      });
+    });
+    SC.$$('[data-loaner-ship]', els.shipInner).forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        openShip(link.getAttribute('data-loaner-ship'), true);
+      });
+    });
     if (!els.shipDialog.open) { els.shipDialog.showModal(); document.body.classList.add('modal-open'); }
     els.shipInner.scrollTop = 0;
     if (updateUrl) {
@@ -825,11 +1075,20 @@
     var maxSpeed = Math.max.apply(null, ships.map(maxOf));
     var maxUsd = Math.max.apply(null, ships.map(function (s) { return s.usd || 0; }));
     var maxAuec = Math.max.apply(null, ships.map(function (s) { return minBuy(s) || 0; }));
+    var maxMass = Math.max.apply(null, ships.map(function (s) { return shipDetails(s).mass || 0; }));
+    var maxQFuel = Math.max.apply(null, ships.map(function (s) { return shipDetails(s).qFuel || 0; }));
     var head = '<tr><th class="cmp-corner"><span>对比项</span></th>' + ships.map(function (s) { return '<th class="cmp-ship"><span class="cmp-ship-name">' + SC.escapeHtml(s.name) + '</span><small>' + SC.escapeHtml(SC.manuName(s.maker)) + '</small></th>'; }).join('') + '</tr>';
     function row(label, cells) { return '<tr><th>' + label + '</th>' + cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }
     var rows = '';
     rows += row('用途', ships.map(function (s) { return SC.escapeHtml(s.role); }));
     rows += row('舰级 / 状态', ships.map(function (s) { return sizeLabel(s.size) + ' · ' + s.status; }));
+    rows += row('外形尺寸', ships.map(function (s) { return SC.escapeHtml(dimensionText(shipDetails(s))); }));
+    rows += row('质量', ships.map(function (s) { var m = shipDetails(s).mass; return (m ? massText(m) : '—') + bar(m || 0, maxMass); }));
+    rows += row('机动性（俯仰/偏航/滚转）', ships.map(function (s) {
+      var a = shipDetails(s).agility || {};
+      return (a.pitch || a.yaw || a.roll) ? oneDecimal(a.pitch) + '/' + oneDecimal(a.yaw) + '/' + oneDecimal(a.roll) + ' °/s' : '—';
+    }));
+    rows += row('量子燃料', ships.map(function (s) { var q = shipDetails(s).qFuel; return q ? oneDecimal(q) + ' SCU' + bar(q, maxQFuel) : '—'; }));
     rows += row('货舱', ships.map(function (s) { var v = cargoOf(s); return (v ? SC.fmtNumber(v) + ' SCU' : '—') + bar(v, maxCargo); }));
     rows += row('最高速度', ships.map(function (s) { var v = maxOf(s); return (v ? SC.fmtNumber(v) + ' m/s' : '—') + bar(v, maxSpeed); }));
     rows += row('USD', ships.map(function (s) { return SC.fmtUSD(s.usd) + bar(s.usd, maxUsd); }));

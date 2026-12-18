@@ -299,6 +299,95 @@
     return SC.shopIndex[id] || { buy: [], rent: [] };
   };
 
+  /* ---------- 按需加载：配件库 / 飞船配装资料 ---------- */
+  (function () {
+    try {
+      var cur = document.currentScript;
+      if (cur && cur.src) {
+        var v = new URL(cur.src, window.location.href).searchParams.get('v');
+        if (v) SC.assetVersion = v;
+      }
+    } catch (e) { /* 无版本参数时按裸路径加载 */ }
+  })();
+  SC.assetUrl = function (path) {
+    return path + (SC.assetVersion ? '?v=' + encodeURIComponent(SC.assetVersion) : '');
+  };
+  SC.loadScripts = function (urls, done) {
+    var index = 0, failed = false;
+    (function next() {
+      if (index >= urls.length) { if (done) done(!failed); return; }
+      var script = document.createElement('script');
+      script.src = urls[index++];
+      script.async = false;
+      script.onload = next;
+      script.onerror = function () { failed = true; next(); };
+      document.head.appendChild(script);
+    })();
+  };
+
+  /* 飞船核心组件类型 → 配件库类型（只有这 5 类能与配件库建立对应） */
+  SC.COMPONENT_TYPE_MAP = { radar: 'radar', power_plants: 'power', coolers: 'cooler', shield_generators: 'shield', quantum_drives: 'quantum' };
+  SC.normPartName = function (value) {
+    return String(value == null ? '' : value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  };
+
+  var componentLibState = { status: 'idle', queue: [] };
+  SC.ensureComponentLibrary = function (cb) {
+    function ready() { return !!(window.SC_COMPONENTS && window.SC_COMPONENTS_EXTRA && window.SC_COMPONENT_SHOPS_FIXED); }
+    if (ready()) { if (cb) cb(true); return; }
+    if (cb) componentLibState.queue.push(cb);
+    if (componentLibState.status === 'loading') return;
+    componentLibState.status = 'loading';
+    var steps = [];
+    if (typeof SC.componentShopLocId !== 'function') steps.push('assets/js/data-component-shop-resolver.js');
+    if (!window.SC_COMPONENTS) steps.push('assets/js/data-components.js');
+    if (!window.SC_COMPONENT_SEARCH) steps.push('assets/js/data-component-search.js');
+    if (!window.SC_COMPONENTS_EXTRA) steps.push('assets/js/data-components-extra.js');
+    function finish(ok) {
+      var success = ok !== false && !!window.SC_COMPONENTS;
+      componentLibState.status = success ? 'ready' : 'idle';
+      var queue = componentLibState.queue.splice(0);
+      queue.forEach(function (fn) { try { fn(success); } catch (e) { /* 单个回调失败不影响其他 */ } });
+    }
+    SC.loadScripts(steps.map(SC.assetUrl), function (ok) {
+      if (ok === false) { finish(false); return; }
+      /* 全站搜索可能已提前载入 data-components-extra.js（当时配件主库尚未加载），这里补做合并；
+         SC_SHOPS 的库存注入与搜索索引追加在 extra 首次执行时已经完成。 */
+      if (window.SC_COMPONENTS && window.SC_COMPONENTS_EXTRA && SC_COMPONENTS_EXTRA.length) {
+        var firstId = SC_COMPONENTS_EXTRA[0].id;
+        var merged = SC_COMPONENTS.some(function (item) { return item.id === firstId; });
+        if (!merged) {
+          if (window.SC_COMPONENT_META && window.SC_COMPONENT_EXTRA_META) {
+            var types = SC_COMPONENT_META.types || (SC_COMPONENT_META.types = {});
+            Object.keys(SC_COMPONENT_EXTRA_META).forEach(function (key) { if (!types[key]) types[key] = SC_COMPONENT_EXTRA_META[key]; });
+          }
+          Array.prototype.push.apply(SC_COMPONENTS, SC_COMPONENTS_EXTRA);
+        }
+      }
+      if (window.SC_COMPONENT_SHOPS_FIXED) { finish(true); return; }
+      SC.loadScripts([SC.assetUrl('assets/js/data-component-shops-fix.js')], function (fixOk) {
+        finish(fixOk !== false && !!window.SC_COMPONENT_SHOPS_FIXED);
+      });
+    });
+  };
+
+  var shipFitState = { status: 'idle', queue: [] };
+  SC.ensureShipFitData = function (cb) {
+    if (window.SC_SHIP_DETAILS && window.SC_SHIP_LOADOUTS) { if (cb) cb(true); return; }
+    if (cb) shipFitState.queue.push(cb);
+    if (shipFitState.status === 'loading') return;
+    shipFitState.status = 'loading';
+    var steps = [];
+    if (!window.SC_SHIP_DETAILS) steps.push('assets/js/data-ship-details.js');
+    if (!window.SC_SHIP_LOADOUTS) steps.push('assets/js/data-ship-loadouts.js');
+    SC.loadScripts(steps.map(SC.assetUrl), function (ok) {
+      var success = ok !== false && !!window.SC_SHIP_DETAILS;
+      shipFitState.status = success ? 'ready' : 'idle';
+      var queue = shipFitState.queue.splice(0);
+      queue.forEach(function (fn) { try { fn(success); } catch (e) {} });
+    });
+  };
+
   /* ---------- 收藏 ---------- */
   var FAV_KEY = 'mobiglas_favs_v1';
 
@@ -336,6 +425,10 @@
     return filled
       ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.7 9.5l6.4-.9L12 2.8z"/></svg>'
       : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg>';
+  };
+
+  SC.shoplistIcon = function () {
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8.5h13l1.1 11.5H4.4L5.5 8.5z"/><path d="M9 8.5V6.8a3 3 0 016 0v1.7"/></svg>';
   };
 
   SC.icon = {

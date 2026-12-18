@@ -218,6 +218,7 @@
   function cardMarkup(item, index, noReveal) {
     var name = displayName(item);
     var en = item.en && item.en !== name ? '<small>' + esc(item.en) + '</small>' : '';
+    var listed = !!(window.SC.shopping && window.SC.shopping.has('component', item.id));
     var shops = sortedShops(item);
     var acquire = '<div class="component-acquire"><i>获取</i><span>' + esc(item.acquisition || '无公开获取记录') + '</span></div>';
     var shopsBlock = shops.length
@@ -227,7 +228,7 @@
       ? '<span>' + shops.length + ' 个购买点 · 最低 ' + (item.minPrice == null ? '—' : fmt(item.minPrice, 0) + ' aUEC') + '</span><button class="component-open" type="button" data-open-component="' + esc(item.id) + '">全部购买点 →</button>'
       : '<span>商店无售</span><button class="component-open" type="button" data-open-component="' + esc(item.id) + '">获取方式 →</button>';
     return '<article class="component-card' + (noReveal ? '' : ' reveal') + (shops.length ? '' : ' unsold') + '" data-component="' + esc(item.id) + '" tabindex="0" style="--i:' + (index % 6) + '">' +
-      '<div class="component-card-head"><span class="component-type">' + esc(typeLabel(item.type)) + '</span><span class="component-size">S' + esc(item.size == null ? '—' : item.size) + '</span></div>' +
+      '<div class="component-card-head"><span class="component-type">' + esc(typeLabel(item.type)) + '</span><span class="component-card-tools"><span class="component-size">S' + esc(item.size == null ? '—' : item.size) + '</span><button class="component-list-btn' + (listed ? ' on' : '') + '" type="button" data-shoplist-toggle data-kind="component" data-id="' + esc(item.id) + '" data-shoplist-name="' + esc(name) + '" aria-pressed="' + (listed ? 'true' : 'false') + '" aria-label="' + (listed ? '从采购清单移除 ' : '加入采购清单 ') + esc(name) + '">' + SC.shoplistIcon() + '</button></span></div>' +
       '<h3 class="component-name">' + esc(name) + en + '</h3>' +
       '<p class="component-maker">' + esc(manuLabel(item.manu)) + (itemClass(item) ? ' · ' + esc(itemClass(item)) : '') + (item.grade ? ' · ' + esc(item.grade) + ' 级' : '') + '</p>' +
       statsMarkup(item) + acquire + shopsBlock +
@@ -443,6 +444,79 @@
     try { window.history.replaceState({}, '', url.pathname + (url.search || '') + url.hash); } catch (e) {}
   }
 
+  /* ---------- 使用该配件的飞船（按需加载飞船详情与默认武装） ---------- */
+  var CORE_INVERT = { power: 'power_plants', shield: 'shield_generators', cooler: 'coolers', quantum: 'quantum_drives', radar: 'radar' };
+  var USAGE_ELIGIBLE = { power: 1, shield: 1, cooler: 1, quantum: 1, radar: 1, weapon: 1, missile: 1 };
+
+  function shipUsageMarkup(item) {
+    if (!USAGE_ELIGIBLE[item.type]) return '';
+    return '<div class="component-usage" data-usage-for="' + esc(item.id) + '"><p class="component-usage-loading">正在检索默认装配该配件的飞船…</p></div>';
+  }
+
+  function renderShipUsage(item) {
+    if (!USAGE_ELIGIBLE[item.type]) return;
+    var box = els.inner.querySelector('.component-usage[data-usage-for="' + item.id + '"]');
+    if (!box) return;
+    SC.ensureShipFitData(function (ok) {
+      var current = els.inner.querySelector('.component-usage[data-usage-for="' + item.id + '"]');
+      if (!current) return;
+      if (!ok) {
+        current.innerHTML = '<div class="component-usage-head"><h4>默认装配飞船</h4></div><p class="component-usage-note">飞船配装数据加载失败，请稍后重试。</p>';
+        return;
+      }
+      var norm = SC.normPartName;
+      var en = norm(item.en), nm = norm(item.name);
+      var size = item.size == null ? '' : String(item.size);
+      var details = window.SC_SHIP_DETAILS || {};
+      var hits = [];
+      var seenShip = {};
+      function addHit(shipId, via) {
+        if (seenShip[shipId]) return;
+        var ship = SC.shipById ? SC.shipById(shipId) : null;
+        if (!ship) return;
+        seenShip[shipId] = 1;
+        hits.push({ id: shipId, name: ship.name, via: via });
+      }
+      var coreType = CORE_INVERT[item.type];
+      if (coreType) {
+        Object.keys(details).forEach(function (shipId) {
+          var parts = (details[shipId] && details[shipId].components) || [];
+          for (var i = 0; i < parts.length; i++) {
+            var p = parts[i];
+            if (p.type !== coreType) continue;
+            if (size !== '' && String(p.size) !== size) continue;
+            var pn = norm(p.name);
+            if (pn && (pn === en || pn === nm)) { addHit(shipId, '默认核心组件'); return; }
+          }
+        });
+      }
+      if (item.type === 'weapon' || item.type === 'missile') {
+        var loadouts = window.SC_SHIP_LOADOUTS || {};
+        Object.keys(loadouts).forEach(function (shipId) {
+          var data = loadouts[shipId] || {};
+          var list = (item.type === 'weapon' ? data.guns : data.missiles) || [];
+          for (var i = 0; i < list.length; i++) {
+            var w = list[i];
+            if (size !== '' && w.size != null && String(w.size) !== size) continue;
+            var wn = norm(w.name);
+            if (wn && (wn === en || wn === nm)) { addHit(shipId, '默认武装'); return; }
+          }
+        });
+      }
+      hits.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      var head = '<div class="component-usage-head"><h4>默认装配飞船</h4><span>' + hits.length + ' 艘</span></div>';
+      if (!hits.length) {
+        current.innerHTML = head + '<p class="component-usage-note">当前默认配置数据中没有飞船使用该配件（同名同尺寸）；它可能是可选替换件，或没有公开的出厂配置记录。</p>';
+        return;
+      }
+      current.innerHTML = head +
+        '<div class="component-usage-chips">' + hits.map(function (hit) {
+          return '<a class="component-usage-chip" href="ships.html?ship=' + encodeURIComponent(hit.id) + '">' + esc(hit.name) + '<small>' + esc(hit.via) + '</small></a>';
+        }).join('') + '</div>' +
+        '<p class="component-usage-note">按各飞船默认核心组件 / 默认武装中的同名同尺寸记录匹配，仅表示出厂配置，不代表所有可安装该配件的飞船。</p>';
+    });
+  }
+
   function openDetail(id) {
     var item = items.filter(function (entry) { return entry.id === id; })[0];
     if (!item) return;
@@ -460,6 +534,7 @@
 
     var name = displayName(item);
     var en = item.en && item.en !== name ? '<small>' + esc(item.en) + '</small>' : '';
+    var inList = !!(window.SC.shopping && window.SC.shopping.has('component', id));
     els.inner.innerHTML =
       '<button class="modal-close" type="button" data-component-close aria-label="关闭">' + SC.icon.close + '</button>' +
       '<div class="component-modal-head">' +
@@ -467,13 +542,16 @@
         '<h2>' + esc(name) + en + '</h2>' +
         '<p>' + esc(manuLabel(item.manu)) + ' · ' + esc(itemClass(item)) + (item.grade ? ' · ' + esc(item.grade) + ' 级' : '') + '</p>' +
         '<p class="component-modal-acquire">获取方式：' + esc(item.acquisition || '无公开获取记录') + '</p>' +
+        '<div class="component-modal-actions"><button class="component-list-cta' + (inList ? ' on' : '') + '" type="button" data-shoplist-toggle data-kind="component" data-id="' + esc(item.id) + '" data-shoplist-name="' + esc(name) + '" aria-pressed="' + (inList ? 'true' : 'false') + '">' + SC.shoplistIcon() + '<span data-shoplist-label>' + (inList ? '已在采购清单' : '加入采购清单') + '</span></button></div>' +
       '</div>' +
       statsMarkup(item, true) +
       '<div class="component-modal-shops-head"><h4>购买点</h4><span>' + (shops.length ? shops.length + ' 个购买点 · 按价格排序' : '商店无售') + '</span></div>' +
       '<div class="component-modal-shops">' + (allShops || '<div class="component-no-shop">商店无售，暂无购买点；获取方式见上方。</div>') + '</div>' +
+      shipUsageMarkup(item) +
       '<p class="component-modal-note">价格为 CStone Universal Item Finder 社区记录，单位 aUEC；DPS 与获取方式来自 Star Citizen Wiki API。库存、价格与性能可能随版本变动。' + (item.type === 'quantum' ? ' 量子速度按 CStone 原始 DriveSpeed 换算为 km/s。' : '') + (shops.some(isAggregate) ? ' 标记为区域汇总的购买点未在星图中细分到具体站点。' : '') + '</p>';
 
     els.inner.querySelector('[data-component-close]').addEventListener('click', closeDetail);
+    renderShipUsage(item);
     setComponentParam(item.id);
     if (!els.dialog.open) {
       els.dialog.showModal();
@@ -659,6 +737,7 @@
 
     els.grid.addEventListener('click', function (event) {
       if (event.target.closest('a')) return;
+      if (event.target.closest('[data-shoplist-toggle]')) return;
       if (event.target.closest('[data-empty-reset]')) { els.reset.click(); return; }
       var card = event.target.closest('[data-component]');
       if (card) openDetail(card.getAttribute('data-component'));

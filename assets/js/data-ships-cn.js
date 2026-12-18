@@ -29,7 +29,9 @@ window.SC_SHIP_STATUS_OVERRIDES = {
   'apollo-triage': '可飞',
   'idris-p': '可飞',
   'starlancer-tac': '可飞',
-  'galaxy': '可飞'
+  'galaxy': '可飞',
+  /* 4.10.3：Star Citizen Wiki vehicles API 显示 Liberator 生产状态已为 flight-ready */
+  'liberator': '可飞'
 };
 
 /* 4.10.3：官网价格与展示名覆盖（不改 data-ships.js 原值） */
