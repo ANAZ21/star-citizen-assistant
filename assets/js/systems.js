@@ -132,6 +132,8 @@ let zoomAnchorTimer = null;
 let atlasClickTimer = null;
 let suppressClick = false;
 let lastHoverPick = 0;
+const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function motionReduced() { return !!(reducedMotionQuery && reducedMotionQuery.matches); }
 let fillLight = null;
 let ambientLight = null;
 
@@ -712,6 +714,7 @@ function buildSystem(systemId) {
 
   layout.nodes.forEach((node) => { if (!atlasState.labels[node.id]) createLabel(node); });
   updateLabelVisibility();
+  updateLabelPositions();
   requestSystemTextures(layout);
 }
 
@@ -804,67 +807,108 @@ function updateLabelVisibility() {
   });
 }
 
+let labelScratch = null;
+function getLabelScratch() {
+  if (!labelScratch) {
+    labelScratch = {
+      dir: new THREE.Vector3(),
+      right: new THREE.Vector3(),
+      tmp: new THREE.Vector3(),
+      edge: new THREE.Vector3(),
+      center: new THREE.Vector3(),
+      starEdge: new THREE.Vector3()
+    };
+  }
+  return labelScratch;
+}
+
+/* 标签尺寸只测量一次（显示文本固定），窗口尺寸或字体变化时失效重测，避免每帧强制回流。 */
+function invalidateLabelSizes() {
+  Object.keys(atlasState.labels).forEach((id) => {
+    const label = atlasState.labels[id];
+    if (label) { label.__w = 0; label.__h = 0; }
+  });
+}
+
+/*
+ * 每帧在相机更新后调用：与 WebGL 渲染同一帧写入标签位置。
+ * 位置只写 transform（translate3d + 对齐），不触发页面重排；相机矩阵先刷新，投影不再慢一帧。
+ */
 function updateLabelPositions() {
-  if (!atlasState.layout || !camera || !labelLayer) return;
-  const camDir = new THREE.Vector3();
-  camera.getWorldDirection(camDir);
-  Object.values(atlasState.labels).forEach((label) => { label.classList.remove('collide'); label.classList.remove('offscreen'); });
-  const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  if (!atlasState.layout || !camera || !labelLayer || !THREE) return;
+  const s = getLabelScratch();
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(s.dir);
+  s.right.setFromMatrixColumn(camera.matrixWorld, 0);
+  const cvW = atlasW;
+  const cvH = atlasH;
+  const visible = [];
+
   atlasState.layout.nodes.forEach((node) => {
     const label = atlasState.labels[node.id];
-    if (!label || label.classList.contains('hidden')) return;
-    const direction = node.position.clone().sub(camera.position);
-    if (direction.dot(camDir) < -0.2) { label.classList.add('offscreen'); return; }
-    if (node.surface && node.host) {
-      const normal = node.position.clone().sub(node.host.position).normalize();
-      const toCamera = camera.position.clone().sub(node.position).normalize();
-      if (normal.dot(toCamera) <= 0.03) { label.classList.add('offscreen'); return; }
+    if (!label) return;
+    if (!label.__w) {
+      label.__w = label.offsetWidth;
+      label.__h = label.offsetHeight;
     }
-    const projected = node.position.clone().project(camera);
-    if (projected.z < -1 || projected.z > 1) { label.classList.add('offscreen'); return; }
-    const x = (projected.x * .5 + .5) * atlasW;
-    const y = (-projected.y * .5 + .5) * atlasH;
-    if (x < 2 || x > atlasW - 2 || y < 2 || y > atlasH - 2) { label.classList.add('offscreen'); return; }
-    const leftSide = x > atlasW * 0.57;
+    if (label.classList.contains('hidden')) return;
+
+    let dx = node.position.x - camera.position.x;
+    let dy = node.position.y - camera.position.y;
+    let dz = node.position.z - camera.position.z;
+    if (dx * s.dir.x + dy * s.dir.y + dz * s.dir.z < -0.2) {
+      if (label.classList.contains('offscreen') === false) label.classList.add('offscreen');
+      if (label.classList.contains('collide')) label.classList.remove('collide');
+      return;
+    }
+    if (node.surface && node.host) {
+      s.tmp.copy(node.position).sub(node.host.position).normalize();
+      s.edge.copy(camera.position).sub(node.position).normalize();
+      if (s.tmp.dot(s.edge) <= 0.03) {
+        if (label.classList.contains('offscreen') === false) label.classList.add('offscreen');
+        if (label.classList.contains('collide')) label.classList.remove('collide');
+        return;
+      }
+    }
+    s.tmp.copy(node.position).project(camera);
+    if (s.tmp.z < -1 || s.tmp.z > 1) {
+      if (label.classList.contains('offscreen') === false) label.classList.add('offscreen');
+      if (label.classList.contains('collide')) label.classList.remove('collide');
+      return;
+    }
+    const x = (s.tmp.x * .5 + .5) * cvW;
+    const y = (-s.tmp.y * .5 + .5) * cvH;
+    if (x < 2 || x > cvW - 2 || y < 2 || y > cvH - 2) {
+      if (label.classList.contains('offscreen') === false) label.classList.add('offscreen');
+      if (label.classList.contains('collide')) label.classList.remove('collide');
+      return;
+    }
+    if (label.classList.contains('offscreen')) label.classList.remove('offscreen');
+    const leftSide = x > cvW * 0.57;
     const yOffset = node.loc.type === 'planet' ? -14 : (node.loc.id === 'ruin' ? -38 : (node.loc.type === 'station' ? 0 : (node.shop ? 10 : 0)));
     let anchor = 11;
     if (node.loc.type === 'planet') {
-      const edge = node.position.clone().add(camRight.clone().multiplyScalar(node.radius || 3.6)).project(camera);
-      const edgeX = (edge.x * .5 + .5) * atlasW;
+      s.edge.copy(s.right).multiplyScalar(node.radius || 3.6).add(node.position).project(camera);
+      const edgeX = (s.edge.x * .5 + .5) * cvW;
       anchor = Math.max(11, Math.abs(edgeX - x) + 9);
     }
-    label.dataset.x = x;
-    label.dataset.y = y;
-    label.dataset.dy = yOffset;
-    label.dataset.anchor = anchor;
-    label.style.left = `${x + (leftSide ? -anchor : anchor)}px`;
-    label.style.top = `${y + yOffset}px`;
-    label.style.transform = leftSide ? 'translate(-100%, -50%)' : 'translate(0, -50%)';
-    label.classList.toggle('label-left', leftSide);
-    label.classList.toggle('label-up', y > atlasH * 0.78);
+    visible.push({ node, label, x, y, dy: yOffset, anchor, leftSide });
   });
 
-  const visible = atlasState.layout.nodes
-    .filter((node) => {
-      const label = atlasState.labels[node.id];
-      return label && !label.classList.contains('hidden');
-    })
-    .sort((a, b) => {
-      const rank = (node) => (node.id === atlasState.selected || node.id === atlasState.hover) ? 0
-        : (node.loc.type === 'planet' ? 1
-          : (node.loc.type === 'station' ? 2
-            : (node.loc.type === 'landing' ? 3 : (node.shop ? 4 : 5))));
-      return rank(a) - rank(b) || a.priority - b.priority;
-    });
+  const rank = (entry) => (entry.node.id === atlasState.selected || entry.node.id === atlasState.hover) ? 0
+    : (entry.node.loc.type === 'planet' ? 1
+      : (entry.node.loc.type === 'station' ? 2
+        : (entry.node.loc.type === 'landing' ? 3 : (entry.node.shop ? 4 : 5))));
+  visible.sort((a, b) => rank(a) - rank(b) || a.node.priority - b.node.priority);
 
-  /* The star is the brightest object on screen; keep labels off its disc. */
+  /* 恒星圆盘区域：标签尽量避开 */
   let starBox = null;
-  const starCenter = new THREE.Vector3(0, 0, 0).project(camera);
-  const starEdge = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(9.2).project(camera);
-  const scx = (starCenter.x * .5 + .5) * atlasW;
-  const scy = (-starCenter.y * .5 + .5) * atlasH;
-  const sex = (starEdge.x * .5 + .5) * atlasW;
-  const sey = (-starEdge.y * .5 + .5) * atlasH;
+  s.center.set(0, 0, 0).project(camera);
+  s.starEdge.copy(s.right).multiplyScalar(9.2).project(camera);
+  const scx = (s.center.x * .5 + .5) * cvW;
+  const scy = (-s.center.y * .5 + .5) * cvH;
+  const sex = (s.starEdge.x * .5 + .5) * cvW;
+  const sey = (-s.starEdge.y * .5 + .5) * cvH;
   const starRadius = Math.hypot(sex - scx, sey - scy);
   if (isFinite(starRadius) && starRadius > 0) {
     starBox = { left: scx - starRadius - 8, right: scx + starRadius + 8, top: scy - starRadius - 8, bottom: scy + starRadius + 8 };
@@ -873,17 +917,18 @@ function updateLabelPositions() {
   const boxes = [];
   const hitsBox = (box) => boxes.some((b) => !(box.right < b.left || box.left > b.right || box.bottom < b.top || box.top > b.bottom));
   const hitsStar = (box) => !!starBox && !(box.right < starBox.left || box.left > starBox.right || box.bottom < starBox.top || box.top > starBox.bottom);
-  const outside = (box) => box.left < 4 || box.right > atlasW - 4 || box.top < 4 || box.bottom > atlasH - 4;
+  const outside = (box) => box.left < 4 || box.right > cvW - 4 || box.top < 4 || box.bottom > cvH - 4;
 
-  visible.forEach((node) => {
-    const label = atlasState.labels[node.id];
-    const x = Number(label.dataset.x);
-    const y = Number(label.dataset.y);
-    const dy = Number(label.dataset.dy) || 0;
-    const w = label.offsetWidth;
-    const h = label.offsetHeight;
+  visible.forEach((entry) => {
+    const node = entry.node;
+    const label = entry.label;
+    const x = entry.x;
+    const y = entry.y;
+    const dy = entry.dy;
+    const primaryLeft = entry.leftSide;
+    const w = label.__w;
+    const h = label.__h;
     if (!w || !h || !isFinite(x) || !isFinite(y)) return;
-    const primaryLeft = x > atlasW * 0.57;
     const candidates = [
       { left: primaryLeft, dy: dy },
       { left: !primaryLeft, dy: dy },
@@ -892,7 +937,7 @@ function updateLabelPositions() {
       { left: !primaryLeft, dy: dy - 26 },
       { left: !primaryLeft, dy: dy + 26 }
     ];
-    const anchor = Number(label.dataset.anchor) || 11;
+    const anchor = entry.anchor;
     const boxFor = (candidate) => {
       const anchorX = x + (candidate.left ? -anchor : anchor);
       const left = candidate.left ? anchorX - w - 4 : anchorX - 4;
@@ -915,21 +960,27 @@ function updateLabelPositions() {
         }
       }
     }
-    if (!chosen) { label.classList.add('collide'); return; }
+    if (!chosen) {
+      if (!label.classList.contains('collide')) label.classList.add('collide');
+      return;
+    }
+    if (label.classList.contains('collide')) label.classList.remove('collide');
     const candidate = chosen.candidate;
     let left = x + (candidate.left ? -anchor : anchor);
     let top = y + candidate.dy;
     /* Keep the whole label inside the canvas, even for edge nodes. */
     const box = chosen.box;
     if (box.left < 4) left += 4 - box.left;
-    else if (box.right > atlasW - 4) left -= box.right - (atlasW - 4);
+    else if (box.right > cvW - 4) left -= box.right - (cvW - 4);
     if (box.top < 4) top += 4 - box.top;
-    else if (box.bottom > atlasH - 4) top -= box.bottom - (atlasH - 4);
-    label.style.left = `${left}px`;
-    label.style.top = `${top}px`;
-    label.style.transform = candidate.left ? 'translate(-100%, -50%)' : 'translate(0, -50%)';
-    label.classList.toggle('label-left', candidate.left);
-    label.classList.remove('label-up');
+    else if (box.bottom > cvH - 4) top -= box.bottom - (cvH - 4);
+    const tf = 'translate3d(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px,0) ' + (candidate.left ? 'translate(-100%,-50%)' : 'translate(0,-50%)');
+    if (label.__tf !== tf) {
+      label.style.transform = tf;
+      label.__tf = tf;
+    }
+    if (label.classList.contains('label-left') !== candidate.left) label.classList.toggle('label-left', candidate.left);
+    if (label.classList.contains('label-up')) label.classList.remove('label-up');
     boxes.push(chosen.box);
   });
 }
@@ -1054,7 +1105,7 @@ function leaveFocus() {
   restorePlanetDetail();
   atlasState.focus = null;
   atlasState.selected = null; atlasState.hover = null;
-  atlasState.auto = true;
+  atlasState.auto = !motionReduced();
   updateAutoButton();
   updateFocusHud();
   updateLabelVisibility();
@@ -1306,6 +1357,7 @@ function bindAtlas() {
     if (activePointers.size > 2) return;
     atlasState.tween = null;
     atlasState.dragging = { x: event.clientX, y: event.clientY, yaw: atlasState.yaw, pitch: atlasState.pitch, moved: false, captured: false };
+    if (event.pointerType === 'mouse') canvas.style.cursor = 'grabbing';
     if (atlasState.focus) updateLabelVisibility();
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -1321,7 +1373,7 @@ function bindAtlas() {
     if (!atlasState.dragging) {
       if (event.pointerType === 'touch') return;
       const now = performance.now();
-      if (atlasState.focus || now - lastHoverPick < 80) return;
+      if (atlasState.focus || now - lastHoverPick < 50) return;
       lastHoverPick = now;
       const hoverId = pickAtlasId(event);
       if (hoverId !== atlasState.hover) {
@@ -1381,11 +1433,13 @@ function bindAtlas() {
     toggleFullscreen();
   });
   canvas.addEventListener('wheel', (event) => {
-    event.preventDefault();
-    atlasState.tween = null;
     const range = zoomRange();
     const oldDistance = atlasState.distanceGoal;
     const nextDistance = Math.max(range.min, Math.min(range.max, oldDistance * (event.deltaY < 0 ? 0.9 : 1.1)));
+    /* 缩放到极限后不再拦截滚轮，让页面可以继续正常滚动 */
+    if (Math.abs(nextDistance - oldDistance) < 0.001) return;
+    event.preventDefault();
+    atlasState.tween = null;
     const hoverNode = atlasState.hover && atlasState.layout && atlasState.layout.positions[atlasState.hover];
     let anchor = hoverNode ? hoverNode.position : null;
     if (!anchor && camera) {
@@ -1440,7 +1494,7 @@ function bindAtlas() {
         atlasState.tween = null;
         atlasState.yawGoal = 0.35; atlasState.pitchGoal = 0.78; atlasState.distanceGoal = 112;
         atlasState.focus = null; atlasState.selected = null; atlasState.hover = null; atlasState.targetGoal.set(0, 0, 0);
-        atlasState.auto = true; updateAutoButton(); updateFocusHud();
+        atlasState.auto = !motionReduced(); updateAutoButton(); updateFocusHud();
         const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
         const hint = $('#atlas-hint'); if (hint) hint.classList.remove('hidden');
       }
@@ -1467,6 +1521,7 @@ function resizeAtlas(width, height) {
   atlasW = width || els.canvas.clientWidth;
   atlasH = height || els.canvas.clientHeight;
   if (!atlasW || !atlasH) return;
+  invalidateLabelSizes();
   renderer.setSize(atlasW, atlasH);
   camera.aspect = atlasW / atlasH;
   camera.updateProjectionMatrix();
@@ -1484,7 +1539,7 @@ function animate(t) {
   const delta = Math.min(now - (lastFrame || now), 0.05);
   lastFrame = now;
   elapsed += delta;
-  if (atlasState.auto && !atlasState.dragging) atlasState.yawGoal += delta * 0.012;
+  if (atlasState.auto && !atlasState.dragging && !motionReduced()) atlasState.yawGoal += delta * 0.012;
   if (atlasState.tween) {
     const tw = atlasState.tween;
     const k = Math.min(1, (now - tw.start) / tw.duration);
@@ -1536,9 +1591,10 @@ function animate(t) {
   if (!isFinite(labelTimer)) labelTimer = 0;
   if (labelTimer > 0.12) {
     updateLabelVisibility();
-    updateLabelPositions();
     labelTimer = 0;
   }
+  /* 标签位置与 3D 画面同帧更新：旋转、缩放、聚焦过渡时文字紧贴星球，不再每 0.12s 跳一次。 */
+  updateLabelPositions();
   renderer.render(scene, camera);
 }
 
@@ -1620,6 +1676,7 @@ async function initAtlas() {
   rim.position.set(20, -10, -24);
   scene.add(rim);
 
+  if (motionReduced()) { atlasState.auto = false; updateAutoButton(); }
   bindAtlas();
   resizeAtlas();
   buildSystem(state.system);
@@ -1818,7 +1875,7 @@ function switchSystem(id, updateUrl) {
   atlasState.focus = null;
   atlasState.yawGoal = 0.35; atlasState.pitchGoal = 0.78; atlasState.distanceGoal = 112;
   if (atlasState.targetGoal) atlasState.targetGoal.set(0, 0, 0);
-  atlasState.auto = true; updateAutoButton();
+  atlasState.auto = !motionReduced(); updateAutoButton();
   updateFocusHud();
   const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
   const hint = $('#atlas-hint'); if (hint) hint.classList.remove('hidden');
@@ -2209,6 +2266,9 @@ function init() {
   els.grid = $('#location-grid');
   els.dialog = $('#location-dialog');
   document.body.classList.add('systems-page');
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+    document.fonts.ready.then(invalidateLabelSizes).catch(() => {});
+  }
   const touchLike = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 760;
   const hintEl = $('#atlas-hint');
   const subEl = $('.atlas-sub');

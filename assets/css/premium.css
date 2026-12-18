@@ -1224,6 +1224,8 @@ body[data-page="systems"] .app-main { background: transparent; }
 
 @media (max-width: 760px) {
   body { background-attachment: scroll; }
+  /* 16px 输入字号避免 iOS Safari 聚焦搜索框时自动放大页面 */
+  .ios-search-field input { font-size: 16px; }
   .cinema-hero::after { height: 80px; }
   .cinema-title { animation: none; }
   .cinema-ship-card { animation: none; }

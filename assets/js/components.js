@@ -13,7 +13,7 @@
   var typeKeys = ['power', 'shield', 'cooler', 'quantum', 'weapon', 'missile', 'missilelauncher', 'bomb', 'radar', 'fueltank', 'fuelintake', 'qig', 'emp', 'turret', 'tractor', 'mining', 'salvage'];
   var PAGE_SIZE = 12;
 
-  var state = { type: 'all', q: '', size: 'all', grade: 'all', itemClass: 'all', sale: 'all', weaponKind: 'all', sort: 'default', page: 1 };
+  var state = { type: 'all', q: '', size: 'all', grade: 'all', itemClass: 'all', sale: 'all', weaponKind: 'all', sort: 'default', page: 1, rendered: false };
   var els = {};
 
   var esc = function (value) {
@@ -215,7 +215,7 @@
     return html;
   }
 
-  function cardMarkup(item, index) {
+  function cardMarkup(item, index, noReveal) {
     var name = displayName(item);
     var en = item.en && item.en !== name ? '<small>' + esc(item.en) + '</small>' : '';
     var shops = sortedShops(item);
@@ -226,7 +226,7 @@
     var foot = shops.length
       ? '<span>' + shops.length + ' 个购买点 · 最低 ' + (item.minPrice == null ? '—' : fmt(item.minPrice, 0) + ' aUEC') + '</span><button class="component-open" type="button" data-open-component="' + esc(item.id) + '">全部购买点 →</button>'
       : '<span>商店无售</span><button class="component-open" type="button" data-open-component="' + esc(item.id) + '">获取方式 →</button>';
-    return '<article class="component-card reveal' + (shops.length ? '' : ' unsold') + '" data-component="' + esc(item.id) + '" tabindex="0" style="--i:' + (index % 6) + '">' +
+    return '<article class="component-card' + (noReveal ? '' : ' reveal') + (shops.length ? '' : ' unsold') + '" data-component="' + esc(item.id) + '" tabindex="0" style="--i:' + (index % 6) + '">' +
       '<div class="component-card-head"><span class="component-type">' + esc(typeLabel(item.type)) + '</span><span class="component-size">S' + esc(item.size == null ? '—' : item.size) + '</span></div>' +
       '<h3 class="component-name">' + esc(name) + en + '</h3>' +
       '<p class="component-maker">' + esc(manuLabel(item.manu)) + (itemClass(item) ? ' · ' + esc(itemClass(item)) : '') + (item.grade ? ' · ' + esc(item.grade) + ' 级' : '') + '</p>' +
@@ -384,6 +384,8 @@
 
   function render() {
     var list = filtered();
+    var firstPaint = !state.rendered;
+    state.rendered = true;
     var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
     state.page = Math.min(Math.max(1, state.page), pages);
     var start = (state.page - 1) * PAGE_SIZE;
@@ -400,7 +402,8 @@
           cards.push('<div class="component-group-title"><span>' + esc(typeLabel(item.type)) + '</span><small>' + items.filter(function (entry) { return entry.type === item.type; }).length + '</small></div>');
           lastType = item.type;
         }
-        cards.push(cardMarkup(item, index));
+        /* 仅首次进入列表时播放逐张揭示；切换类别、翻页或搜索后即时显示 */
+        cards.push(cardMarkup(item, index, !firstPaint));
       });
       els.grid.innerHTML = cards.join('');
     }

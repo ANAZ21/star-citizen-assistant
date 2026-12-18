@@ -166,17 +166,19 @@ body[data-page="systems"] .app-main { padding-bottom: 0; }
 .atlas-labels { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .atlas-node {
   position: absolute;
+  left: 0;
+  top: 0;
   display: flex; align-items: center; gap: 8px;
   padding: 0; border: 0; background: none;
   color: var(--label);
   text-align: left;
   pointer-events: auto;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(.94);
-  transition: opacity .4s var(--ease), transform .4s var(--ease);
-  will-change: left, top;
+  /* 位置完全由 JS 每帧写入 transform（GPU 合成，不触发重排），这里只过渡透明度 */
+  transform: translate3d(-999px, -999px, 0);
+  transition: opacity .32s var(--ease);
 }
-.atlas-node.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.atlas-node.show { opacity: 1; will-change: transform; }
 .atlas-node.hidden { opacity: 0 !important; pointer-events: none; }
 .atlas-node.collide:not(.selected) { opacity: 0 !important; pointer-events: none; }
 .atlas-node.label-left { flex-direction: row-reverse; text-align: right; }

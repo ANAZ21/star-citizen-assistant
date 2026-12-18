@@ -24,7 +24,7 @@
 
   var state = {
     q: '', role: '全部', size: '全部', maker: '', status: '', sort: 'default',
-    favOnly: false, shopOnly: false, compare: loadCompare(), limit: PAGE_SIZE
+    favOnly: false, shopOnly: false, compare: loadCompare(), limit: PAGE_SIZE, rendered: false
   };
   var els = {};
 
@@ -491,7 +491,7 @@
     ];
   }
 
-  function shipCardMarkup(ship, index) {
+  function shipCardMarkup(ship, index, noReveal) {
     var selected = state.compare.indexOf(ship.id) !== -1;
     var fav = SC.isFav('ship', ship.id);
     var status = statusClass(ship.status);
@@ -509,7 +509,7 @@
     var shieldFig = shieldHp
       ? figure('护盾', shieldHp, 'HP')
       : '<div class="sc-fig"><dt>护盾</dt><dd><span class="sc-na">' + SC.escapeHtml(ship.shield || '—') + '</span></dd></div>';
-    return '<article class="ship-card reveal' + (selected ? ' selected' : '') + '" data-id="' + ship.id + '" style="--i:' + (index % 6) + '">' +
+    return '<article class="ship-card' + (noReveal ? '' : ' reveal') + (selected ? ' selected' : '') + '" data-id="' + ship.id + '" style="--i:' + (index % 6) + '">' +
       '<div class="sc-media">' +
         shipImage(ship, 'card') +
         '<div class="sc-shade"></div>' +
@@ -632,6 +632,8 @@
   /* ---------- 卡片 ---------- */
   function render() {
     var list = filteredShips();
+    var firstPaint = !state.rendered;
+    state.rendered = true;
     updateFilterCounts();
     els.count.textContent = '共 ' + SC.ships.length + ' 艘 · 当前 ' + list.length + ' 艘';
     updateTray();
@@ -647,7 +649,8 @@
     }
 
     var shown = list.slice(0, state.limit);
-    els.grid.innerHTML = shown.map(function (s, i) { return shipCardMarkup(s, i); }).join('');
+    /* 仅首次进入列表时播放逐张揭示；之后的筛选、搜索、排序、加载更多即时呈现，不再迟滞 */
+    els.grid.innerHTML = shown.map(function (s, i) { return shipCardMarkup(s, i, !firstPaint); }).join('');
 
     if (list.length > shown.length) {
       var more = document.createElement('button');
