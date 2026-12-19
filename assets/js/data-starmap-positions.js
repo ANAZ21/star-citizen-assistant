@@ -18,6 +18,8 @@
        采用同一坐标（约 1.004 AU、-130°）。
      - Fairo 取 starmap 的 Moon: Fairo（绕 Pyro V），相对方位与距离来自真实坐标差。
      - 不再使用 celestial-objects 的 longitude 字段（该字段不是游戏内星图方位）。
+     - Alpha 5.0.0（2026-12-18）开放 Nyx I；星图坐标沿用本文件（5.0 未发布新的 starmap 位置数据），
+       Nyx I 已由背景天体转为正式行星地点（见 data-nyx.js 与 systems.js），Nyx II、III 仍未开放。
    ========================================================= */
 window.SC_STARMAP_POSITIONS = {
   "source": "StarcitizenWiki/scunpacked-data starmap_positions.json (commit 1ee423c, 4.10.3-LIVE.13165946)",

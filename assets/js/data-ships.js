@@ -2,9 +2,10 @@
    MOBIGLAS · 飞船数据库
    ---------------------------------------------------------
    说明：
+   - 数据版本：Alpha 5.0.0 LIVE（2026-12-18 上线）；护盾容量与 aUEC 价格已按 5.0 数据核对，其余性能与武装 DPS 仍为 4.10.3 快照（官方 Wiki API 与 scunpacked-data 尚未更新到 5.0）
    - usd 为官网 standalone 未税参考价（2026-11 按 RSI 官网核对），礼包价另计
    - 官网无货的船显示最后一次挂牌价；部分地区结算价会加税
-   - auec 为游戏内主要船店参考价，null = 暂无常规售卖
+   - auec 为游戏内主要船店最低参考价（UEX 2026-12-19 核对），null = 暂无常规售卖记录
    - 性能数值为社区常用参考快照，会随版本与配件变化
    - 更新方式：直接修改本文件中对应字段即可
    ========================================================= */
@@ -12,9 +13,9 @@
 window.SC = window.SC || {};
 
 SC.meta = {
-  snapshot: '2026-11',
-  patch: 'Alpha 4.x',
-  pricesNote: '美元价已按 RSI 官网 2026-11 核对，口径为 standalone 未税价；无货船显示官网最后一次挂牌价。部分地区结算时按当地税率加收，例如 10% 税率下 $75.00 会显示为约 $82.50。aUEC 为游戏内船店参考价。价格随版本、活动与税率变化，购买前请以官网与游戏内终端为准。',
+  snapshot: '2026-12',
+  patch: 'Alpha 5.0',
+  pricesNote: '美元价已按 RSI 官网 2026-11 核对，口径为 standalone 未税价；无货船显示官网最后一次挂牌价。部分地区结算时按当地税率加收，例如 10% 税率下 $75.00 会显示为约 $82.50。aUEC 为游戏内船店参考价（UEX 2026-12-19 核对；无常规售卖记录时留空）。价格随版本、活动与税率变化，购买前请以官网与游戏内终端为准。',
   statsNote: '速度、护盾、船体耐久为常用参考值，实际以当前版本和配件配置为准。'
 };
 
@@ -23,7 +24,7 @@ SC.ships = [
   {
     id: 'aurora-mr', name: 'Aurora MR', cn: '极光 MR', maker: 'Roberts Space Industries',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 3,
-    usd: 30, auec: 184500, status: '可飞',
+    usd: 30, auec: null, status: '可飞',
     scm: 175, max: 1105, shield: '1×S1', hull: 2600,
     weapons: '2×S1 固定 · 2×S1 挂点', missiles: '2×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -33,7 +34,7 @@ SC.ships = [
   {
     id: 'aurora-ln', name: 'Aurora LN', cn: '极光 LN', maker: 'Roberts Space Industries',
     role: '轻型战斗', tags: ['战斗', '多用途'], size: 'S', crew: '1', cargo: 3,
-    usd: 40, auec: 233000, status: '可飞',
+    usd: 40, auec: null, status: '可飞',
     scm: 180, max: 1115, shield: '2×S1', hull: 3200,
     weapons: '2×S2 固定 · 2×S1 挂点', missiles: '2×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -43,7 +44,7 @@ SC.ships = [
   {
     id: 'mustang-alpha', name: 'Mustang Alpha', cn: '野马 Alpha', maker: 'Consolidated Outland',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 4,
-    usd: 30, auec: 190900, status: '可飞',
+    usd: 30, auec: 610470, status: '可飞',
     scm: 195, max: 1150, shield: '1×S1', hull: 1700,
     weapons: '2×S1 固定', missiles: '2×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -53,7 +54,7 @@ SC.ships = [
   {
     id: 'c8x-pisces', name: 'C8X Pisces Expedition', cn: '双鱼座 C8X', maker: 'Anvil Aerospace',
     role: '通勤 / 多用途', tags: ['多用途'], size: 'S', crew: '1–2', cargo: 4,
-    usd: 45, auec: 414700, status: '可飞',
+    usd: 45, auec: 515970, status: '可飞',
     scm: 210, max: 1200, shield: '1×S1', hull: 2400,
     weapons: '2×S1 固定', missiles: '—',
     buy: 'Astro Armada（Area18）· Orison 展厅（Crusader）',
@@ -63,7 +64,7 @@ SC.ships = [
   {
     id: 'cutter', name: 'Cutter', cn: '切割者', maker: 'Drake Interplanetary',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 4,
-    usd: 45, auec: 606000, status: '可飞',
+    usd: 45, auec: 603288, status: '可飞',
     scm: 170, max: 1000, shield: '1×S1', hull: 4000,
     weapons: '2×S2 固定', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -73,7 +74,7 @@ SC.ships = [
   {
     id: 'avenger-titan', name: 'Avenger Titan', cn: '复仇者 泰坦', maker: 'Aegis Dynamics',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 8,
-    usd: 60, auec: 793600, status: '可飞',
+    usd: 60, auec: 1290370, status: '可飞',
     scm: 210, max: 1200, shield: '2×S1', hull: 7800,
     weapons: '1×S4 机首 · 2×S3 翼下', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -83,7 +84,7 @@ SC.ships = [
   {
     id: '300i', name: '300i', cn: '300i', maker: 'Origin Jumpworks',
     role: '豪华多用途', tags: ['多用途', '豪华'], size: 'S', crew: '1', cargo: 8,
-    usd: 60, auec: 726600, status: '可飞',
+    usd: 60, auec: 1375920, status: '可飞',
     scm: 220, max: 1250, shield: '1×S1', hull: 3600,
     weapons: '2×S3 固定', missiles: '2×S2',
     buy: 'Factory Line（New Babbage）· Astro Armada（Area18）',
@@ -93,7 +94,7 @@ SC.ships = [
   {
     id: '325a', name: '325a', cn: '325a', maker: 'Origin Jumpworks',
     role: '轻型战斗', tags: ['战斗', '豪华'], size: 'S', crew: '1', cargo: 8,
-    usd: 70, auec: 1073000, status: '可飞',
+    usd: 70, auec: 1852200, status: '可飞',
     scm: 220, max: 1250, shield: '2×S1', hull: 4000,
     weapons: '1×S4 · 2×S3', missiles: '4×S2',
     buy: 'Factory Line（New Babbage）· Astro Armada（Area18）',
@@ -103,7 +104,7 @@ SC.ships = [
   {
     id: 'reliant-kore', name: 'Reliant Kore', cn: '信实 Kore', maker: 'MISC',
     role: '轻型货运', tags: ['货运', '多用途'], size: 'S', crew: '2', cargo: 6,
-    usd: 65, auec: 916000, status: '可飞',
+    usd: 65, auec: 1633900, status: '可飞',
     scm: 190, max: 1100, shield: '2×S1', hull: 5000,
     weapons: '2×S3 固定', missiles: '2×S2',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -113,7 +114,7 @@ SC.ships = [
   {
     id: 'hull-a', name: 'Hull A', cn: '赫尔 A', maker: 'MISC',
     role: '轻型货运', tags: ['货运'], size: 'S', crew: '1', cargo: 48,
-    usd: 100, auec: 1336000, status: '可飞',
+    usd: 100, auec: 1615950, status: '可飞',
     scm: 150, max: 950, shield: '1×S1', hull: 5500,
     weapons: '1×S1 防御', missiles: '—',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -123,7 +124,7 @@ SC.ships = [
   {
     id: 'nomad', name: 'Nomad', cn: '游牧者', maker: 'Consolidated Outland',
     role: '多用途', tags: ['多用途', '货运'], size: 'S', crew: '1', cargo: 24,
-    usd: 80, auec: 1218100, status: '可飞',
+    usd: 80, auec: 1436400, status: '可飞',
     scm: 190, max: 1100, shield: '2×S1', hull: 9000,
     weapons: '3×S3 固定', missiles: '2×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -133,7 +134,7 @@ SC.ships = [
   {
     id: 'syulen', name: 'Syulen', cn: '叙伦', maker: 'Gatac Manufacture',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 6,
-    usd: 70, auec: 1323000, status: '可飞',
+    usd: 70, auec: 2082500, status: '可飞',
     scm: 200, max: 1200, shield: '2×S1', hull: 6000,
     weapons: '3×S3 固定', missiles: '4×S2',
     buy: '活动 / 限时（官网）· Astro Armada（Area18）',
@@ -143,7 +144,7 @@ SC.ships = [
   {
     id: 'intrepid', name: 'Intrepid', cn: '无畏', maker: 'Crusader Industries',
     role: '多用途', tags: ['多用途'], size: 'S', crew: '1', cargo: 8,
-    usd: 65, auec: 600000, status: '可飞',
+    usd: 65, auec: 1173060, status: '可飞',
     scm: 195, max: 1150, shield: '2×S1', hull: 5000,
     weapons: '2×S3 固定', missiles: '2×S2',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -155,7 +156,7 @@ SC.ships = [
   {
     id: 'arrow', name: 'Arrow', cn: '箭矢', maker: 'Anvil Aerospace',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 75, auec: 1013100, status: '可飞',
+    usd: 75, auec: 1984500, status: '可飞',
     scm: 225, max: 1235, shield: '2×S1', hull: 3700,
     weapons: '2×S3 · 2×S1', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -165,7 +166,7 @@ SC.ships = [
   {
     id: 'gladius', name: 'Gladius', cn: '短剑', maker: 'Aegis Dynamics',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 90, auec: 1126700, status: '可飞',
+    usd: 90, auec: 2262330, status: '可飞',
     scm: 215, max: 1220, shield: '2×S1', hull: 6400,
     weapons: '3×S3 固定', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -175,7 +176,7 @@ SC.ships = [
   {
     id: 'buccaneer', name: 'Buccaneer', cn: '海盗', maker: 'Drake Interplanetary',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 110, auec: 1468300, status: '可飞',
+    usd: 110, auec: 1580040, status: '可飞',
     scm: 205, max: 1200, shield: '2×S1', hull: 5600,
     weapons: '2×S3 · 1×S4', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -185,7 +186,7 @@ SC.ships = [
   {
     id: 'talon', name: 'Talon', cn: '利爪', maker: 'Esperia',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 115, auec: 1721000, status: '可飞',
+    usd: 115, auec: 3260250, status: '可飞',
     scm: 215, max: 1225, shield: '2×S1', hull: 4800,
     weapons: '2×S4 固定', missiles: '4×S2',
     buy: '活动 / 限时（官网）· Astro Armada（Area18）',
@@ -195,7 +196,7 @@ SC.ships = [
   {
     id: 'khartu-al', name: 'Khartu-al', cn: '卡图阿尔', maker: 'Aopoa',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 175, auec: 2057000, status: '可飞',
+    usd: 175, auec: 7229250, status: '可飞',
     scm: 230, max: 1250, shield: '2×S1', hull: 4200,
     weapons: '2×S3 · 2×S2', missiles: '—',
     buy: '活动 / 限时（官网）',
@@ -205,7 +206,7 @@ SC.ships = [
   {
     id: 'fury', name: 'Fury', cn: '狂怒', maker: 'Mirai',
     role: '轻型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 55, auec: 438600, status: '可飞',
+    usd: 55, auec: 691268, status: '可飞',
     scm: 225, max: 1235, shield: '1×S1', hull: 2900,
     weapons: '2×S3 · 2×S1', missiles: '2×S2',
     buy: 'Astro Armada（Area18）· Orison 展厅（Crusader）',
@@ -215,7 +216,7 @@ SC.ships = [
   {
     id: 'mantis', name: 'Mantis', cn: '螳螂', maker: 'Roberts Space Industries',
     role: '拦截', tags: ['战斗', '支援'], size: 'S', crew: '1', cargo: 0,
-    usd: 150, auec: 2257000, status: '可飞',
+    usd: 150, auec: 3231900, status: '可飞',
     scm: 180, max: 1100, shield: '2×S1', hull: 6500,
     weapons: '2×S2 固定', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -225,7 +226,7 @@ SC.ships = [
   {
     id: 'herald', name: 'Herald', cn: '先驱', maker: 'Drake Interplanetary',
     role: '数据跑者', tags: ['竞速'], size: 'S', crew: '1', cargo: 0,
-    usd: 85, auec: 1144000, status: '可飞',
+    usd: 85, auec: 1220940, status: '可飞',
     scm: 240, max: 1300, shield: '1×S1', hull: 4500,
     weapons: '2×S1 固定', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -235,7 +236,7 @@ SC.ships = [
   {
     id: 'hornet-f7c', name: 'F7C Hornet', cn: '大黄蜂 F7C', maker: 'Anvil Aerospace',
     role: '战斗机', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 125, auec: 1564500, status: '可飞',
+    usd: 125, auec: 4650340, status: '可飞',
     scm: 210, max: 1200, shield: '2×S1', hull: 8500,
     weapons: '2×S3 · 2×S2', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -245,7 +246,7 @@ SC.ships = [
   {
     id: 'super-hornet', name: 'F7C-M Super Hornet', cn: '超级大黄蜂', maker: 'Anvil Aerospace',
     role: '重型战斗', tags: ['战斗'], size: 'S', crew: '2', cargo: 0,
-    usd: 180, auec: 2543000, status: '可飞',
+    usd: 180, auec: null, status: '可飞',
     scm: 205, max: 1180, shield: '2×S1', hull: 9500,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -255,7 +256,7 @@ SC.ships = [
   {
     id: 'sabre', name: 'Sabre', cn: '军刀', maker: 'Aegis Dynamics',
     role: '中型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 175, auec: 2173800, status: '可飞',
+    usd: 175, auec: 4273290, status: '可飞',
     scm: 215, max: 1225, shield: '3×S1', hull: 7800,
     weapons: '3×S3 固定', missiles: '4×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -265,7 +266,7 @@ SC.ships = [
   {
     id: 'scorpius', name: 'Scorpius', cn: '天蝎座', maker: 'Roberts Space Industries',
     role: '重型战斗', tags: ['战斗'], size: 'S', crew: '2', cargo: 0,
-    usd: 240, auec: 2875600, status: '可飞',
+    usd: 240, auec: 5171040, status: '可飞',
     scm: 195, max: 1150, shield: '2×S2', hull: 8800,
     weapons: '4×S3 炮塔', missiles: '8×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -275,7 +276,7 @@ SC.ships = [
   {
     id: 'hurricane', name: 'Hurricane', cn: '飓风', maker: 'Anvil Aerospace',
     role: '重型战斗', tags: ['战斗'], size: 'S', crew: '2', cargo: 0,
-    usd: 210, auec: 2593000, status: '可飞',
+    usd: 210, auec: 5556600, status: '可飞',
     scm: 200, max: 1180, shield: '2×S2', hull: 7500,
     weapons: '2×S4 炮塔 · 2×S3', missiles: '4×S3',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -285,7 +286,7 @@ SC.ships = [
   {
     id: 'ares-ion', name: 'Ares Ion', cn: '战神 Ion', maker: 'Crusader Industries',
     role: '重型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 250, auec: 2946000, status: '可飞',
+    usd: 250, auec: 4725000, status: '可飞',
     scm: 200, max: 1150, shield: '2×S1', hull: 7000,
     weapons: '1×S7 激光炮', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -295,7 +296,7 @@ SC.ships = [
   {
     id: 'ares-inferno', name: 'Ares Inferno', cn: '战神 Inferno', maker: 'Crusader Industries',
     role: '重型战斗', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 250, auec: 2946000, status: '可飞',
+    usd: 250, auec: 4725000, status: '可飞',
     scm: 195, max: 1150, shield: '2×S1', hull: 7000,
     weapons: '1×S7 机炮', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -305,7 +306,7 @@ SC.ships = [
   {
     id: 'vanguard-warden', name: 'Vanguard Warden', cn: '先锋 守望者', maker: 'Aegis Dynamics',
     role: '重型战斗', tags: ['战斗', '探索'], size: 'M', crew: '1', cargo: 0,
-    usd: 260, auec: 3138600, status: '可飞',
+    usd: 260, auec: 7354900, status: '可飞',
     scm: 190, max: 1150, shield: '2×S2', hull: 14000,
     weapons: '1×S5 · 4×S2', missiles: '4×S5',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -315,7 +316,7 @@ SC.ships = [
   {
     id: 'eclipse', name: 'Eclipse', cn: '日蚀', maker: 'Aegis Dynamics',
     role: '轰炸', tags: ['战斗'], size: 'S', crew: '1', cargo: 0,
-    usd: 300, auec: 3804500, status: '可飞',
+    usd: 300, auec: 7541100, status: '可飞',
     scm: 190, max: 1100, shield: '2×S1', hull: 6800,
     weapons: '3×S9 鱼雷', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -325,7 +326,7 @@ SC.ships = [
   {
     id: 'gladiator', name: 'Gladiator', cn: '角斗士', maker: 'Anvil Aerospace',
     role: '轰炸', tags: ['战斗'], size: 'S', crew: '2', cargo: 0,
-    usd: 165, auec: 2343000, status: '可飞',
+    usd: 165, auec: 4365900, status: '可飞',
     scm: 190, max: 1150, shield: '2×S2', hull: 9000,
     weapons: '2×S5 鱼雷 · 2×S3', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -335,7 +336,7 @@ SC.ships = [
   {
     id: 'retaliator-bomber', name: 'Retaliator Bomber', cn: '报复者 轰炸型', maker: 'Aegis Dynamics',
     role: '重型轰炸', tags: ['战斗'], size: 'M', crew: '5', cargo: 0,
-    usd: 275, auec: 6197400, status: '可飞',
+    usd: 275, auec: null, status: '可飞',
     scm: 175, max: 1050, shield: '4×S2', hull: 30000,
     weapons: '6×S9 鱼雷 · 2×S3 炮塔', missiles: '—',
     buy: '官网 Retaliator 基础型 $175（当前无货）；Bomber 配置以官网/活动为准',
@@ -345,7 +346,7 @@ SC.ships = [
   {
     id: 'redeemer', name: 'Redeemer', cn: '救赎者', maker: 'Aegis Dynamics',
     role: '炮艇', tags: ['战斗'], size: 'M', crew: '3', cargo: 0,
-    usd: 330, auec: 6632300, status: '可飞',
+    usd: 330, auec: 9803430, status: '可飞',
     scm: 180, max: 1100, shield: '3×S2', hull: 25000,
     weapons: '2×S5 炮塔 · 2×S3 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -355,7 +356,7 @@ SC.ships = [
   {
     id: 'valkyrie', name: 'Valkyrie', cn: '女武神', maker: 'Anvil Aerospace',
     role: '运输 / 支援', tags: ['支援', '货运'], size: 'M', crew: '5', cargo: 30,
-    usd: 375, auec: 6865600, status: '可飞',
+    usd: 375, auec: 19845000, status: '可飞',
     scm: 180, max: 1100, shield: '2×S2', hull: 28000,
     weapons: '2×S4 炮塔 · 2×S3', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -367,7 +368,7 @@ SC.ships = [
   {
     id: 'cutlass-black', name: 'Cutlass Black', cn: '弯刀 黑', maker: 'Drake Interplanetary',
     role: '多用途', tags: ['多用途', '货运'], size: 'M', crew: '2', cargo: 46,
-    usd: 110, auec: 1385300, status: '可飞',
+    usd: 110, auec: 2010960, status: '可飞',
     scm: 190, max: 1110, shield: '2×S2', hull: 22000,
     weapons: '2×S3 · 2×S3 炮塔', missiles: '8×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -377,7 +378,7 @@ SC.ships = [
   {
     id: 'cutlass-red', name: 'Cutlass Red', cn: '弯刀 红', maker: 'Drake Interplanetary',
     role: '医疗', tags: ['支援', '多用途'], size: 'M', crew: '2', cargo: 24,
-    usd: 135, auec: 1562000, status: '可飞',
+    usd: 135, auec: 2714800, status: '可飞',
     scm: 185, max: 1100, shield: '2×S1', hull: 20000,
     weapons: '2×S2 · 2×S2 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -387,7 +388,7 @@ SC.ships = [
   {
     id: 'freelancer', name: 'Freelancer', cn: '自由职业者', maker: 'MISC',
     role: '多用途', tags: ['多用途', '货运'], size: 'M', crew: '2', cargo: 66,
-    usd: 110, auec: 1649500, status: '可飞',
+    usd: 110, auec: 2962580, status: '可飞',
     scm: 180, max: 1080, shield: '2×S2', hull: 24000,
     weapons: '4×S3 固定 · 2×S2 炮塔', missiles: '6×S3',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -397,7 +398,7 @@ SC.ships = [
   {
     id: 'freelancer-max', name: 'Freelancer MAX', cn: '自由职业者 MAX', maker: 'MISC',
     role: '货运', tags: ['货运'], size: 'M', crew: '2', cargo: 120,
-    usd: 150, auec: 2181000, status: '可飞',
+    usd: 150, auec: 4039880, status: '可飞',
     scm: 175, max: 1050, shield: '2×S2', hull: 28000,
     weapons: '4×S3 固定', missiles: '6×S3',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -407,7 +408,7 @@ SC.ships = [
   {
     id: 'msr', name: 'Mercury Star Runner', cn: '水星 星跑者', maker: 'Crusader Industries',
     role: '数据运输', tags: ['货运', '多用途', '竞速'], size: 'M', crew: '3', cargo: 114,
-    usd: 260, auec: 4774100, status: '可飞',
+    usd: 260, auec: 12285000, status: '可飞',
     scm: 215, max: 1250, shield: '2×S2', hull: 32000,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -417,7 +418,7 @@ SC.ships = [
   {
     id: 'c1-spirit', name: 'C1 Spirit', cn: 'C1 精灵', maker: 'Crusader Industries',
     role: '多用途货运', tags: ['货运', '多用途'], size: 'M', crew: '2', cargo: 64,
-    usd: 125, auec: 2300000, status: '可飞',
+    usd: 125, auec: 3118500, status: '可飞',
     scm: 205, max: 1200, shield: '2×S2', hull: 18000,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -427,7 +428,7 @@ SC.ships = [
   {
     id: 'zeus-cl', name: 'Zeus Mk II CL', cn: '宙斯 CL', maker: 'Roberts Space Industries',
     role: '货运', tags: ['货运'], size: 'M', crew: '2', cargo: 128,
-    usd: 175, auec: 1957000, status: '可飞',
+    usd: 175, auec: 6463800, status: '可飞',
     scm: 190, max: 1150, shield: '2×S2', hull: 20000,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -437,7 +438,7 @@ SC.ships = [
   {
     id: 'zeus-es', name: 'Zeus Mk II ES', cn: '宙斯 ES', maker: 'Roberts Space Industries',
     role: '探索', tags: ['探索'], size: 'M', crew: '2', cargo: 32,
-    usd: 175, auec: 1850000, status: '可飞',
+    usd: 175, auec: 4201470, status: '可飞',
     scm: 190, max: 1150, shield: '2×S2', hull: 20000,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -447,7 +448,7 @@ SC.ships = [
   {
     id: '400i', name: '400i', cn: '400i', maker: 'Origin Jumpworks',
     role: '探索', tags: ['探索', '豪华'], size: 'M', crew: '3', cargo: 42,
-    usd: 250, auec: 6148000, status: '可飞',
+    usd: 250, auec: 8398060, status: '可飞',
     scm: 220, max: 1250, shield: '2×S2', hull: 24000,
     weapons: '2×S3 · 2×S2 炮塔', missiles: '—',
     buy: 'Factory Line（New Babbage）· Astro Armada（Area18）',
@@ -457,7 +458,7 @@ SC.ships = [
   {
     id: 'terrapin', name: 'Terrapin', cn: '龟甲', maker: 'Anvil Aerospace',
     role: '探索 / 侦察', tags: ['探索', '支援'], size: 'S', crew: '1', cargo: 4,
-    usd: 220, auec: 2905600, status: '可飞',
+    usd: 220, auec: 5433120, status: '可飞',
     scm: 180, max: 1100, shield: '2×S2', hull: 12000,
     weapons: '2×S2 固定', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -467,7 +468,7 @@ SC.ships = [
   {
     id: 'andromeda', name: 'Constellation Andromeda', cn: '星座 仙女座', maker: 'Roberts Space Industries',
     role: '多用途', tags: ['多用途', '战斗', '货运'], size: 'L', crew: '4', cargo: 96,
-    usd: 240, auec: 3548000, status: '可飞',
+    usd: 240, auec: 9652608, status: '可飞',
     scm: 150, max: 950, shield: '2×S3', hull: 54000,
     weapons: '4×S5 · 2×S2 炮塔', missiles: '28×S2',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -477,7 +478,7 @@ SC.ships = [
   {
     id: 'taurus', name: 'Constellation Taurus', cn: '星座 金牛座', maker: 'Roberts Space Industries',
     role: '货运', tags: ['货运'], size: 'L', crew: '4', cargo: 174,
-    usd: 200, auec: 3126200, status: '可飞',
+    usd: 200, auec: 7641650, status: '可飞',
     scm: 150, max: 950, shield: '2×S3', hull: 50000,
     weapons: '4×S4 · 2×S2 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -487,7 +488,7 @@ SC.ships = [
   {
     id: 'corsair', name: 'Corsair', cn: '海盗船', maker: 'Drake Interplanetary',
     role: '探索 / 战斗', tags: ['探索', '战斗', '多用途'], size: 'L', crew: '4', cargo: 72,
-    usd: 250, auec: 4935600, status: '可飞',
+    usd: 250, auec: 6224400, status: '可飞',
     scm: 165, max: 1000, shield: '2×S2', hull: 40000,
     weapons: '4×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -497,7 +498,7 @@ SC.ships = [
   {
     id: '600i-explorer', name: '600i Explorer', cn: '600i 探索型', maker: 'Origin Jumpworks',
     role: '豪华探索', tags: ['探索', '豪华'], size: 'L', crew: '5', cargo: 40,
-    usd: 475, auec: 9472000, status: '可飞',
+    usd: 475, auec: 27231800, status: '可飞',
     scm: 160, max: 1000, shield: '3×S3', hull: 66000,
     weapons: '3×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Factory Line（New Babbage）· Astro Armada（Area18）',
@@ -507,7 +508,7 @@ SC.ships = [
   {
     id: 'carrack', name: 'Carrack', cn: '克拉克', maker: 'Anvil Aerospace',
     role: '探索', tags: ['探索', '多用途'], size: 'L', crew: '6', cargo: 456,
-    usd: 600, auec: 26536500, status: '可飞',
+    usd: 600, auec: 34398000, status: '可飞',
     scm: 150, max: 950, shield: '2×S3', hull: 110000,
     weapons: '2×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -517,7 +518,7 @@ SC.ships = [
   {
     id: 'starlancer-max', name: 'Starlancer MAX', cn: 'Starlancer MAX', maker: 'MISC',
     role: '货运', tags: ['货运', '多用途'], size: 'L', crew: '4', cargo: 224,
-    usd: 250, auec: 4300000, status: '可飞',
+    usd: 250, auec: 8379000, status: '可飞',
     scm: 165, max: 1000, shield: '2×S3', hull: 60000,
     weapons: '4×S4 · 2×S3 炮塔', missiles: '—',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -529,7 +530,7 @@ SC.ships = [
   {
     id: 'caterpillar', name: 'Caterpillar', cn: '毛虫', maker: 'Drake Interplanetary',
     role: '重型货运', tags: ['货运'], size: 'L', crew: '4', cargo: 576,
-    usd: 330, auec: 9929300, status: '可飞',
+    usd: 330, auec: 11850300, status: '可飞',
     scm: 150, max: 950, shield: '2×S3', hull: 80000,
     weapons: '2×S4 · 2×S3 炮塔', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -539,7 +540,7 @@ SC.ships = [
   {
     id: 'c2-hercules', name: 'Hercules C2', cn: '大力神 C2', maker: 'Crusader Industries',
     role: '重型运输', tags: ['货运'], size: 'L', crew: '2', cargo: 696,
-    usd: 400, auec: 13354000, status: '可飞',
+    usd: 400, auec: 18900000, status: '可飞',
     scm: 145, max: 940, shield: '2×S3', hull: 130000,
     weapons: '2×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -549,7 +550,7 @@ SC.ships = [
   {
     id: 'm2-hercules', name: 'Hercules M2', cn: '大力神 M2', maker: 'Crusader Industries',
     role: '军用运输', tags: ['货运', '战斗'], size: 'L', crew: '2', cargo: 522,
-    usd: 520, auec: 15376000, status: '可飞',
+    usd: 520, auec: 28009800, status: '可飞',
     scm: 145, max: 940, shield: '3×S3', hull: 150000,
     weapons: '2×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Orison 展厅（Crusader）· Astro Armada（Area18）',
@@ -559,7 +560,7 @@ SC.ships = [
   {
     id: 'hull-c', name: 'Hull C', cn: '赫尔 C', maker: 'MISC',
     role: '重型货运', tags: ['货运'], size: 'L', crew: '2', cargo: 4608,
-    usd: 500, auec: 14900000, status: '可飞',
+    usd: 500, auec: 15710600, status: '可飞',
     scm: 140, max: 900, shield: '2×S3', hull: 90000,
     weapons: '2×S3 炮塔', missiles: '—',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -569,7 +570,7 @@ SC.ships = [
   {
     id: 'reclaimer', name: 'Reclaimer', cn: '回收者', maker: 'Aegis Dynamics',
     role: '回收', tags: ['工业'], size: 'CAP', crew: '4', cargo: 180,
-    usd: 400, auec: 15126600, status: '可飞',
+    usd: 400, auec: 30164400, status: '可飞',
     scm: 130, max: 880, shield: '4×S3', hull: 160000,
     weapons: '2×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -579,7 +580,7 @@ SC.ships = [
   {
     id: 'hammerhead', name: 'Hammerhead', cn: '锤头鲨', maker: 'Aegis Dynamics',
     role: '炮艇', tags: ['战斗'], size: 'CAP', crew: '6', cargo: 40,
-    usd: 725, auec: 12734700, status: '可飞',
+    usd: 725, auec: 34466568, status: '可飞',
     scm: 145, max: 930, shield: '4×S3', hull: 180000,
     weapons: '6× 四联装 S4 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· New Deal（Lorville）',
@@ -599,7 +600,7 @@ SC.ships = [
   {
     id: '890-jump', name: '890 Jump', cn: '890 跃迁', maker: 'Origin Jumpworks',
     role: '豪华游艇', tags: ['豪华', '多用途'], size: 'CAP', crew: '8', cargo: 96,
-    usd: 950, auec: 32404500, status: '可飞',
+    usd: 950, auec: 62088400, status: '可飞',
     scm: 145, max: 940, shield: '3×S3', hull: 140000,
     weapons: '2×S5 · 2×S3 炮塔', missiles: '—',
     buy: 'Astro Armada（Area18）· Factory Line（New Babbage）',
@@ -609,7 +610,7 @@ SC.ships = [
   {
     id: 'prospector', name: 'Prospector', cn: '勘探者', maker: 'MISC',
     role: '采矿', tags: ['工业'], size: 'S', crew: '1', cargo: 32,
-    usd: 155, auec: 2113000, status: '可飞',
+    usd: 155, auec: 2783020, status: '可飞',
     scm: 160, max: 1000, shield: '1×S1', hull: 8000,
     weapons: '1×S1 采矿激光', missiles: '—',
     buy: 'New Deal（Lorville）· Factory Line（New Babbage）',
@@ -619,7 +620,7 @@ SC.ships = [
   {
     id: 'vulture', name: 'Vulture', cn: '秃鹫', maker: 'Drake Interplanetary',
     role: '回收', tags: ['工业'], size: 'S', crew: '1', cargo: 12,
-    usd: 175, auec: 2649000, status: '可飞',
+    usd: 175, auec: 2513700, status: '可飞',
     scm: 165, max: 1020, shield: '2×S1', hull: 10000,
     weapons: '2×S1 回收光束', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -629,7 +630,7 @@ SC.ships = [
   {
     id: 'mole', name: 'MOLE', cn: '鼹鼠', maker: 'Argo Astronautics',
     role: '多人采矿', tags: ['工业'], size: 'M', crew: '3', cargo: 64,
-    usd: 315, auec: 5548000, status: '可飞',
+    usd: 315, auec: 8483740, status: '可飞',
     scm: 155, max: 980, shield: '2×S2', hull: 30000,
     weapons: '3×S2 采矿激光', missiles: '—',
     buy: 'New Deal（Lorville）',
@@ -639,7 +640,7 @@ SC.ships = [
   {
     id: 'srv', name: 'SRV', cn: 'SRV', maker: 'Argo Astronautics',
     role: '拖船', tags: ['工业', '支援'], size: 'M', crew: '1', cargo: 0,
-    usd: 165, auec: 2800000, status: '可飞',
+    usd: 165, auec: 3770550, status: '可飞',
     scm: 165, max: 1020, shield: '2×S2', hull: 20000,
     weapons: '牵引光束', missiles: '—',
     buy: 'New Deal（Lorville）',
@@ -651,7 +652,7 @@ SC.ships = [
   {
     id: 'ursa', name: 'Ursa Rover', cn: '熊座', maker: 'Roberts Space Industries',
     role: '地面载具', tags: ['地面', '多用途'], size: 'GND', crew: '2', cargo: 4,
-    usd: 50, auec: 105000, status: '可飞',
+    usd: 50, auec: 107730, status: '可飞',
     scm: null, max: 30, shield: '—', hull: 6000,
     weapons: '1×S1 车顶炮塔', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -661,7 +662,7 @@ SC.ships = [
   {
     id: 'cyclone', name: 'Cyclone', cn: '旋风', maker: 'Tumbril Land Systems',
     role: '地面载具', tags: ['地面'], size: 'GND', crew: '2', cargo: 0,
-    usd: 55, auec: 76000, status: '可飞',
+    usd: 55, auec: 98753, status: '可飞',
     scm: null, max: 40, shield: '—', hull: 2500,
     weapons: '可选 S1 武器站', missiles: '—',
     buy: 'New Deal（Lorville）',
@@ -671,7 +672,7 @@ SC.ships = [
   {
     id: 'roc', name: 'ROC', cn: 'ROC', maker: 'Greycat Industrial',
     role: '地面采矿', tags: ['地面', '工业'], size: 'GND', crew: '1', cargo: 0,
-    usd: 55, auec: 172000, status: '可飞',
+    usd: 55, auec: 98753, status: '可飞',
     scm: null, max: 25, shield: '—', hull: 1500,
     weapons: '采矿臂', missiles: '—',
     buy: 'New Deal（Lorville）',
@@ -681,7 +682,7 @@ SC.ships = [
   {
     id: 'nova', name: 'Nova', cn: '新星', maker: 'Aegis Dynamics',
     role: '主战坦克', tags: ['地面', '战斗'], size: 'GND', crew: '3', cargo: 0,
-    usd: 120, auec: 1700000, status: '可飞',
+    usd: 120, auec: 861840, status: '可飞',
     scm: null, max: 20, shield: '—', hull: 25000,
     weapons: '1×S5 主炮 · 车顶机枪', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -691,7 +692,7 @@ SC.ships = [
   {
     id: 'ballista', name: 'Ballista', cn: '弩炮', maker: 'Anvil Aerospace',
     role: '防空车', tags: ['地面', '战斗', '支援'], size: 'GND', crew: '3', cargo: 0,
-    usd: 140, auec: 1500000, status: '可飞',
+    usd: 140, auec: 1407670, status: '可飞',
     scm: null, max: 25, shield: '—', hull: 12000,
     weapons: '4×S5 防空导弹', missiles: '—',
     buy: 'Anvil / 活动 · New Deal（Lorville）',
@@ -701,7 +702,7 @@ SC.ships = [
   {
     id: 'dragonfly', name: 'Dragonfly', cn: '蜻蜓', maker: 'Drake Interplanetary',
     role: '悬浮摩托', tags: ['地面', '多用途'], size: 'GND', crew: '2', cargo: 0,
-    usd: 40, auec: 63000, status: '可飞',
+    usd: 40, auec: 325584, status: '可飞',
     scm: null, max: 60, shield: '—', hull: 1200,
     weapons: '2×S1', missiles: '—',
     buy: 'New Deal（Lorville）· Astro Armada（Area18）',
@@ -711,7 +712,7 @@ SC.ships = [
   {
     id: 'nox', name: 'Nox', cn: '诺克斯', maker: 'Aopoa',
     role: '悬浮摩托', tags: ['地面', '竞速'], size: 'GND', crew: '1', cargo: 0,
-    usd: 45, auec: 63000, status: '可飞',
+    usd: 45, auec: 722925, status: '可飞',
     scm: null, max: 65, shield: '—', hull: 1000,
     weapons: '2×S1', missiles: '—',
     buy: '活动 / 限时（官网）· Astro Armada（Area18）',
@@ -721,7 +722,7 @@ SC.ships = [
   {
     id: 'pulse', name: 'Pulse', cn: '脉冲', maker: 'Mirai',
     role: '悬浮摩托', tags: ['地面', '多用途'], size: 'GND', crew: '1', cargo: 0,
-    usd: 30, auec: 87500, status: '可飞',
+    usd: 30, auec: 175959, status: '可飞',
     scm: null, max: 70, shield: '—', hull: 900,
     weapons: '—', missiles: '—',
     buy: 'Astro Armada（Area18）· Orison 展厅（Crusader）',
@@ -731,7 +732,7 @@ SC.ships = [
   {
     id: 'storm', name: 'Storm', cn: '风暴', maker: 'Anvil Aerospace',
     role: '防空车', tags: ['地面', '战斗', '支援'], size: 'GND', crew: '2', cargo: 0,
-    usd: 90, auec: 1200000, status: '可飞',
+    usd: 90, auec: 430920, status: '可飞',
     scm: null, max: 35, shield: '—', hull: 8000,
     weapons: '4×S3 防空导弹', missiles: '—',
     buy: 'Anvil / 活动 · New Deal（Lorville）',
@@ -765,7 +766,7 @@ SC.ships = [
   {
     id: 'perseus', name: 'Perseus', cn: '珀尔修斯', maker: 'Roberts Space Industries',
     role: '重型炮舰', tags: ['战斗'], size: 'L', crew: '6', cargo: 96,
-    usd: 800, auec: null, status: '概念',
+    usd: 800, auec: 39690000, status: '概念',
     scm: null, max: null, shield: '规划中', hull: null,
     weapons: '2×S7 主炮 · 鱼雷', missiles: '—',
     buy: '官网概念销售 / 限时活动',
@@ -815,7 +816,7 @@ SC.ships = [
   {
     id: 'apollo-triage', name: 'Apollo Triage', cn: '阿波罗 分诊', maker: 'Roberts Space Industries',
     role: '医疗', tags: ['支援'], size: 'M', crew: '3', cargo: 0,
-    usd: 260, auec: null, status: '概念',
+    usd: 260, auec: 7541100, status: '概念',
     scm: null, max: null, shield: '规划中', hull: null,
     weapons: '规划中', missiles: '—',
     buy: '官网概念销售 / 限时活动',
@@ -895,7 +896,7 @@ SC.ships = [
   {
     id: 'starlancer-tac', name: 'Starlancer TAC', cn: 'Starlancer TAC', maker: 'MISC',
     role: '战斗运输', tags: ['战斗', '货运'], size: 'L', crew: '4', cargo: 168,
-    usd: 375, auec: null, status: '概念',
+    usd: 375, auec: 13381200, status: '概念',
     scm: null, max: null, shield: '规划中', hull: null,
     weapons: '规划中', missiles: '—',
     buy: '官网概念销售 / 限时活动',

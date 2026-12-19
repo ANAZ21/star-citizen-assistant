@@ -118,7 +118,7 @@
 
 ## 飞船详细参数
 
-- `assets/js/data-ship-details.js` 的尺寸、质量、护盾 HP、船体 HP、量子燃料、量子航程、机动性与 DPS 来自 Star Citizen Wiki vehicle API（Alpha 4.10.2）。
+- `assets/js/data-ship-details.js` 的尺寸、质量、护盾 HP、船体 HP、量子燃料、量子航程、机动性与 DPS 来自 Star Citizen Wiki vehicle API（Alpha 4.10.3）；其中护盾容量 `shieldHp` 已按 Alpha 5.0.0 LIVE 更新（见文末 2026-12-19 条目），其余字段仍为 4.10.3 快照。
 
 ## 站点性能优化后的派生文件（2026-12-17）
 
@@ -132,7 +132,7 @@
 - 行星、星门站与远离母体的站点直接使用真实坐标：Stanton 的 Hurston 在 0° 方向（+x）、Crusader 约 188°、ArcCorp 约 −50°、microTech 约 59°；Pyro Gateway 1.886 AU（−83.3°）、Terra Gateway 3.439 AU（−5.9°）、Nyx Gateway 4.454 AU（159.4°，高度 +1.35 AU）；Pyro 与 Nyx 各站点同理。上一版依据 Star Citizen Wiki `celestial-objects` 的 `longitude` 字段确定方位，该字段不是游戏内星图方位（导致行星相对位置明显错误），已弃用。
 - 与母星几乎重合的卫星与同步轨道/拉格朗日站使用 starmap 数据中相对母体的真实方位角，渲染时贴母体外缘展开以便点击：Stanton 12 颗卫星、Everus Harbor（位相 −119°）、Seraphim Station（−13°）、Baijini Point（−157°）、Port Tressler（−136°）、Grim HEX 绕 Yela、Security Post Kareah 绕 Cellin、Ruin 绕 Terminus、Orbituary 绕 Bloom、Starlight 朝 Bloom 的 L1 方向、Gaslight 朝 Pyro V 环带外侧。Checkmate、Patch City、Rat's Nest、Rod's Fuel、Endgame、Megumi Refueling、Dudley & Daughters 等独立站点直接使用其真实坐标。
 - Fairo 取 starmap 的 Moon: Fairo（绕 Pyro V，相对方位约 −20.5°）；Delamar 在 `starmap_positions` 中没有独立的 Planet 记录，采用其地表着陆区 Levski 的同一真实坐标（约 1.004 AU、−130°）。Magnus Gateway 与 Nyx Gateway 在数据中坐标相同，与对应跳跃点均作切向错开显示。
-- 尼克斯星系补充显示游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III（按真实星图坐标；仅作星图背景天体，不提供地点档案）。
+- 尼克斯星系原将游戏数据中已存在但尚未开放的 Nyx I、Nyx II、Nyx III 仅作星图背景天体显示。Alpha 5.0.0（2026-12-18）开放 Nyx I 后，`data-nyx.js` 为 Nyx I 增设正式行星地点档案并复用同一星图坐标（`systems.js` 的未开放背景列表只保留 Nyx II、III）。
 
 ## 概念船资料与配装参考（2026-12-18）
 
@@ -143,3 +143,14 @@
 ## 飞船尺寸来源
 
 - `assets/js/data-ship-sizes.js` 的 200 艘船尺寸来自游戏 DataForge `Size` 字段，数据经 `StarcitizenWiki/scunpacked-data` 的 `ships/*.json` 读取；映射为 Size 1–2 小型、3 中型、4–5 大型、6 主力舰，`IsVehicle` 载具归为地面载具。剩余未进入当前 DataForge 的概念船保留原基础数据。
+
+## Alpha 5.0.0 数据同步（2026-12-19）
+
+- 版本依据：Star Citizen Wiki「Update:Star Citizen Alpha 5.0.0」（`starcitizen.tools`，版本 5.0.0 `New Horizons`，build 5.0.0-LIVE.13468618，2026-12-18）与 Aether（`aether.mobiglass.me`，DataCore 5.0.205.33738 / CL 13468618，2026-12-19 更新）。
+- 护盾发生器：`data-components.js` 中 62 个护盾发生器（S0–S4）的容量与每秒回充按 Aether「5.0 Release Changes」表更新（旧值逐一与站内原值核对一致）；站内未出现在该调整表中的 Suldrath、Sukoran、Mauler Shield Generator 保持原值。
+- 飞船护盾 HP：`data-ship-details.js` 的 `shieldHp` 与 `data-ship-stats.js` 的 `shieldHp` 按 Aether 5.0 舰船列表逐船更新（详情 191 条、性能覆盖 189 条；`data-ships-extra.js` 中 118 条以 `N HP` 显示的护盾文本同步）。Aether 未单列的变体 Gladius Valiant、Sabre Comet、MPUV Tractor 按同型船（旧护盾值相同）对齐；Marauder、Hyūn 无性能覆盖条目，未改动。其余性能字段（船体、速度、质量、DPS 等）仍为 Alpha 4.10.3 快照。
+- aUEC 价格与商店购买点：按 UEX `uexcorp.space/vehicles` 2026-12-19 抓取结果核对（UEX 列表价格已切换为 5.0 数值，与 Aether 一致；UEX 页面顶部版本标签仍显示 4.10.3）。`data-ships.js`、`data-ships-extra.js`、`data-ships-atls.js` 的 `auec` 改为当前商店最低价；`data-shops-uex.js` 新增 Constellation Andromeda、Constellation Aquila、Hammerhead（New Deal · Lorville）、Prowler、Tyilui（Astro Armada · Area 18）购买点并修正 Prowler Utility 价格（18,711,000 → 16,839,000，UEX 与 Aether 一致）；`data-shops-levski.js` 补入已由 UEX 数据列出的 Ironclad（Teach's Ship Shop · Levski，41,773,300）。Aurora MR、Aurora LN、Super Hornet、Retaliator Bomber 在 UEX 2026-12-19 没有标准船店售价记录，aUEC 置空（页面显示“—”）。租赁价格沿用 2026-12-16 快照（抽样与 Aether 5.0 单船页租金一致，如 Freelancer 每日 59,251 aUEC）。
+- 5.0 新增载具：Anvil HM6 Auxilia 与 Greycat MFC 纳入 `data-ships-extra.js`、`data-ship-details.js`、`data-ship-stats.js`、`data-ship-loadouts.js`、`data-ship-pilot-dps.js`、`data-ship-sizes.js`（`auxilia`、`mfc`）。数据取自 Aether 单船页（DataCore 5.0.205.33738）：尺寸、船体 HP、护盾 HP、默认武装与 DPS；中文名、美元价、aUEC 售价暂缺（PTU 5.0.204 的简中 `global.ini` 尚无这两个载具的词条，UEX 也无售价记录），保持英文名与“—”。Auxilia 为 HM6 底盘带制造机与二级医疗床的变体、MFC 为 Greycat 移动制造中心（Mobile Fabrication Center），依据 RSI 5.0「Behind the Ships」直播与 5.0 PTU 更新说明。
+- Nyx I：依据 Star Citizen Wiki「Nyx I」与 5.0.0 更新页，在 `data-nyx.js` 新增正式行星地点档案（`nyx-i`），`systems.js` 的未开放背景天体只保留 Nyx II、III；星图坐标沿用 4.10.3 的 `starmap_positions`（5.0 未发布新位置数据）。
+- 未同步项：飞船 DPS、默认武装、船体、速度、质量、核心组件列表、概念船资料及除护盾发生器外的配件仍为 Alpha 4.10.3 快照（官方 Star Citizen Wiki API `api.star-citizen.wiki` 与 `StarCitizenWiki/scunpacked-data` 截至 2026-12-19 仍为 4.10.3-LIVE.13165946）。5.0 新增的 6 个 Wikelo 特别版载具（Aegis Tiburon、Drake Pitbull、Drake Ironclad、Drake Ironclad Assault、MISC Starlite、Origin M80 的 Wikelo 版本）、24 个新舰载武器、FPS 武器/护甲/服装、3 个 S3/S10 炸弹挂架与 5.0 武器平衡数值未纳入配件库或飞船清单；`data-weapon-stats.js` 与飞船 DPS 分项待官方数据源发布 5.0 后再同步。
+- 缓存版本号：`20261223` → `20261224`（6 个 HTML 页面）。

@@ -1,4 +1,4 @@
-/* 额外舰船组件类别：Star Citizen Wiki API。 */
+/* 额外舰船组件类别：Star Citizen Wiki API（Alpha 4.10.3）。5.0 仅调整护盾发生器，均位于 data-components.js；本文件未改。 */
 window.SC_COMPONENT_EXTRA_META = {
   "missile": {
     "label": "导弹/鱼雷",

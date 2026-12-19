@@ -1,7 +1,8 @@
 /* =========================================================
    MOBIGLAS · 南船座 ATLS 系列补充
    ---------------------------------------------------------
-   数据源：Star Citizen Wiki / UEX / 游戏 local.ini，Alpha 4.10.2。
+   数据源：Star Citizen Wiki / UEX / 游戏 local.ini，名称与描述为 Alpha 4.10.2；
+   aUEC 价格按 Alpha 5.0.0 UEX 快照（2026-12-19）核对。
    本文件只提供补充数据，由 common.js 合并进 SC.ships，
    不修改 data-ships.js 与 data-locations.js。
    ========================================================= */
@@ -18,7 +19,7 @@ window.SC_SHIPS_ATLS = [
     crew: '1',
     cargo: 0,
     usd: 40,
-    auec: 75600,
+    auec: 71820,
     status: '可飞',
     scm: null,
     max: null,
@@ -45,7 +46,7 @@ window.SC_SHIPS_ATLS = [
     crew: '1',
     cargo: 0,
     usd: 45,
-    auec: 90720,
+    auec: 86184,
     status: '可飞',
     scm: null,
     max: null,

@@ -2,7 +2,7 @@
    MOBIGLAS · 列夫斯基 Teach's Ship Shop 库存补充
    ---------------------------------------------------------
    数据源：Star Citizen Wiki「Teach's Ship Shop」价格表，
-   最后核验 Alpha 4.10.2（2026-10-22）。不修改 data-shops.js /
+   最后核验 Alpha 5.0.0（2026-12-19，UEX 快照）。不修改 data-shops.js /
    data-ships.js / data-locations.js。价格为 aUEC。
    ========================================================= */
 
@@ -46,7 +46,8 @@
     { "shipId": "taurus", "price": 7641648, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" },
     { "shipId": "hermes", "price": 7110180, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" },
     { "shipId": "salvation", "price": 1185030, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" },
-    { "shipId": "ursa-medivac", "price": 118503, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" }
+    { "shipId": "ursa-medivac", "price": 118503, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" },
+    { "shipId": "ironclad", "price": 41773300, "shop": "Teach's Ship Shop", "place": "Nyx - Delamar - Levski - Sublevel 01 - Hangar transit - Teach's Ship Shop" },
   ];
   SC_SHOPS.locations.levski = {
     buy: buy,

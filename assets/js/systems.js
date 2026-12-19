@@ -197,11 +197,10 @@ const STARMAP_STAR_RADIUS = 4.5;
 const PLANET_RADII = {
   hurston: 2.9, crusader: 4.1, arccorp: 2.9, microtech: 2.9,
   'pyro-i': 2.0, monox: 2.5, bloom: 2.6, fuego: 4.1, terminus: 2.9,
-  delamar: 2.0, fairo: 2.0
+  delamar: 2.0, fairo: 2.0, 'nyx-i': 2.0
 };
 const UNRELEASED_BODIES = {
   nyx: [
-    { id: 'nyx-i', name: 'Nyx I', cn: '尼克斯 I', radius: 2.0, color: 0x6c7884 },
     { id: 'nyx-ii', name: 'Nyx II', cn: '尼克斯 II', radius: 2.2, color: 0x76828e },
     { id: 'nyx-iii', name: 'Nyx III', cn: '尼克斯 III', radius: 2.7, color: 0x6f94b0 }
   ]
@@ -243,7 +242,7 @@ function layoutSystem(systemId) {
   const planetRadius = (id) => PLANET_RADII[id] || 2.4;
   const stationColor = (loc) => shopBuy(loc.id) ? '#ff9f0a' : (isShop(loc.id) ? '#64d2ff' : '#a9c3d2');
 
-  /* 0. 尚未开放、但游戏数据中已有星图位置的行星（Nyx I–III） */
+  /* 0. 尚未开放、但游戏数据中已有星图位置的行星（Nyx II–III；Nyx I 已于 Alpha 5.0.0 开放） */
   const unreleasedList = UNRELEASED_BODIES[systemId] || [];
   unreleasedList.forEach((body) => {
     const def = defs[body.id];
@@ -1252,7 +1251,7 @@ function updateFocusHud() {
 function selectAtlasNode(id) {
   const loc = SC.locationById(id);
   if (!loc) {
-    /* 未开放天体（如尼克斯 I–III）：只作背景展示，不打开地点档案 */
+    /* 未开放天体（如尼克斯 II–III）：只作背景展示，不打开地点档案 */
     const node = atlasState.layout && atlasState.layout.positions[id];
     if (node && SC.toast) SC.toast((node.loc.cn || node.loc.name || '该天体') + ' 尚未开放，暂无地点档案');
     return;

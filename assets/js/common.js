@@ -539,7 +539,7 @@
         '</div>' +
       '</div>' +
       '<div class="ios-footer-bottom">' +
-        '<span>© ' + year + ' 公民导航 CITIZEN NAV · 非官方玩家资料站 · 数据版本 Alpha 4.10.3</span>' +
+        '<span>© ' + year + ' 公民导航 CITIZEN NAV · 非官方玩家资料站 · 数据版本 Alpha 5.0.0</span>' +
         '<span class="ios-footer-links"><a href="about.html">关于与数据来源</a><a href="about.html#privacy">隐私与免责声明</a></span>' +
       '</div>';
   }

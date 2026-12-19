@@ -1,8 +1,9 @@
 /* =========================================================
    MOBIGLAS · 尼克斯星系补充数据
    ---------------------------------------------------------
-   游戏已开放尼克斯。该文件作为数据层补充，不修改
-   data-locations.js / data-ships.js 原文件。
+   游戏已开放尼克斯（Delamar / Levski）；Alpha 5.0.0（2026-12-18）开放 Nyx I。
+   该文件作为数据层补充，不修改 data-locations.js / data-ships.js 原文件。
+   Nyx I 资料依据：Star Citizen Wiki「Nyx I」页面与「Update:Star Citizen Alpha 5.0.0」。
    ========================================================= */
 
 window.SC = window.SC || {};
@@ -13,9 +14,9 @@ SC.systems.push({
   en: 'NYX',
   star: '暗弱恒星',
   security: '无 · 无法地带',
-  planets: 1,
+  planets: 2,
   moons: 0,
-  desc: '尼克斯是斯坦顿与派罗之外的边境星系，长期处于 UEE 管辖之外。德拉玛与列夫斯基是主要活动区域，冰川环带和基格带提供采矿与打捞机会。',
+  desc: '尼克斯是斯坦顿与派罗之外的边境星系，长期处于 UEE 管辖之外。Alpha 5.0.0 开放最内侧行星 Nyx I；德拉玛与列夫斯基仍是主要活动区域，冰川环带和基格带提供采矿与打捞机会。',
   orbits: [120],
   starPos: { x: 600, y: 350 },
   mapNote: 'NYX // DELAMAR',
@@ -23,6 +24,21 @@ SC.systems.push({
 });
 
 SC.locations.push(
+  {
+    id: 'nyx-i',
+    system: 'nyx',
+    name: 'Nyx I',
+    cn: '尼克斯 I',
+    type: 'planet',
+    parent: 'Nyx',
+    mapX: 600,
+    mapY: 350,
+    danger: 4,
+    services: [],
+    desc: '尼克斯最内侧的行星。曾因高温与特殊大气被视为无法地球化；Genesis Terraforming 于 2954 年展开实验性改造，至 2955 年已降低地表温度并形成早期海洋。Alpha 5.0.0 中 Nyx I 正式开放，地表已形成可支持多样生命的生态圈，并分布 Starchitect 程序生成聚居点。',
+    tips: '尼克斯星系不受 UEE 直接管辖；5.0 新增的 Starchitect 地点由程序组合生成，进入前确认燃料、撤离路线与地面装备。',
+    howTo: '经斯坦顿或派罗星门进入尼克斯星系，飞往最内侧行星 Nyx I；地表任务与 Starchitect 聚居点可在行星轨道及地表探索发现。'
+  },
   {
     id: 'delamar',
     system: 'nyx',
@@ -116,6 +132,7 @@ SC.locations.push(
 );
 
 if (window.SC_I18N && SC_I18N.locations) {
+  SC_I18N.locations['nyx-i'] = '尼克斯 I';
   SC_I18N.locations.delamar = '德拉玛';
   SC_I18N.locations.levski = '列夫斯基';
   SC_I18N.locations['glaciem-ring'] = '冰川环带';
@@ -125,10 +142,17 @@ if (window.SC_I18N && SC_I18N.locations) {
 }
 
 if (window.SC_SYSTEM_COPY) {
-  SC_SYSTEM_COPY.nyx = '斯坦顿与派罗之外的边境星系，长期处于 UEE 管辖之外。德拉玛与列夫斯基是主要活动区域。';
+  SC_SYSTEM_COPY.nyx = '斯坦顿与派罗之外的边境星系，长期处于 UEE 管辖之外。Alpha 5.0.0 开放 Nyx I，德拉玛与列夫斯基仍是主要活动区域。';
 }
 
 if (window.SC_STORIES) {
+  SC_STORIES['nyx-i'] = {
+    tagline: '尼克斯最内侧的行星，Alpha 5.0.0 新开放的地表区域。',
+    story: [
+      'Nyx I 曾因高温与特殊大气被认为无法地球化；Genesis Terraforming 的实验性改造让它重新拥有可呼吸的大气与早期海洋。',
+      '5.0 中 Nyx I 正式开放，地表出现由程序生成、分属不同阵营的 Starchitect 聚居点与任务区域。'
+    ]
+  };
   SC_STORIES.delamar = {
     tagline: '尼克斯的荒凉岩质天体，列夫斯基所在地。',
     story: [
