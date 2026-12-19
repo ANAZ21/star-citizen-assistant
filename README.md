@@ -77,7 +77,7 @@ python -m http.server 8123 --bind 127.0.0.1
 
 1. **脚本顺序不能随意调整**：`data-components.js` 依赖先加载的 `data-component-shop-resolver.js`；`data-components-extra.js` 依赖 `data-component-search.js` 与 `data-components.js`；`data-nyx.js` 依赖 `data-locations.js`；`data-ship-concepts.js` 须在 `ships.js` 之前加载；`shopping.js` 须在 `common.js` 之后、各页面业务脚本之前加载（依赖 `data-shops.js`）。
 2. **首页与关于页中的汇总数字**：首页 Hero 的“配件条目 759”在 `index.html` 中作为无脚本回退值；关于页的 219 / 759 / 61 为静态数字（与 `data-*` 一致）。更新飞船、配件或地点数量后请同步修改这两处。飞船、地点和商店节点数由 `home.js` 在运行时按数据统计自动更新。
-3. **缓存版本号**：HTML 中所有本地 CSS/JS 引用都带 `?v=YYYYMMDD`，发布新版本时统一替换即可让旧缓存失效。当前为 `20261225`；`common.js` 会读取自身 URL 的 `v` 参数，供按需加载的脚本复用同一版本号。
+3. **缓存版本号**：HTML 中所有本地 CSS/JS 引用都带 `?v=YYYYMMDD`，发布新版本时统一替换即可让旧缓存失效。当前为 `20261226`；`common.js` 会读取自身 URL 的 `v` 参数，供按需加载的脚本复用同一版本号。
 4. **行星近景贴图**：`SC_PLANET_DETAIL` 指向 `assets/img/planets/*-2k.webp`（2048×1024）。原始 4K 图保留在目录中，替换贴图时按同样尺寸生成新的 2K WebP 即可。
 
 ## 性能与体验设计

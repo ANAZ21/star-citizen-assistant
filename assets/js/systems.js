@@ -58,7 +58,8 @@ const PLANET_TEXTURES = {
   fairo: 'assets/img/planets/fairo-1k.webp',
   fuego: 'assets/img/planets/fuego-1k.webp',
   terminus: 'assets/img/planets/terminus-1k.webp',
-  delamar: 'assets/img/planets/delamar-1k.webp'
+  delamar: 'assets/img/planets/delamar-1k.webp',
+  'nyx-i': 'assets/img/planets/nyx-i-1k.webp'
 };
 
 const MOON_TEXTURES = window.SC_MOON_TEXTURES || {};

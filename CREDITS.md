@@ -58,6 +58,7 @@
 
 - 行星与卫星表面纹理从本机 Star Citizen `Data.p4k` 的游戏内 starmap/planet 素材提取，转换为 WebP；版权归 Cloud Imperium Games，仅用于非商业玩家资料展示。
 - Delamar 表面由游戏内 `mount_delamar_a_diff` 材质平铺生成。
+- Nyx I 表面贴图（`assets/img/planets/nyx-i-1k/2k/4k.webp`）：从本机 PTU 5.0.204（build 13429580）`Data.p4k` 的星图贴图 `Data/UI/starmap/textures/Nyx/ui_sm_nyx_1.dds`（4096×2048）提取，用 P4KX 0.5.4 导出 PNG 后以 Pillow 转为 WebP；Nyx I 已在 Alpha 5.0.0 LIVE 开放。版权归 Cloud Imperium Games，仅用于非商业玩家资料展示。
 - 恒星表面使用 Solar System Scope 的 8K 太阳素材（CC BY 4.0）调色生成。
 
 
@@ -161,3 +162,9 @@
 - 舰级：`data-ship-sizes.js` 改为以 RSI 官方 Ship Matrix（`aether` 无关；官方接口 `/ship-matrix/index`，2026-12-19 取数，共 256 条）的 `size` 字段为准，并采用 CIG 官方文章 *The Shipyard: Ship Technical Information*（Comm-Link 16172，2017-10-19）的 “Glossary of Ship Sizes” 六类定义：Vehicle（地面载具）、Snub（子机）、Small（小型）、Medium（中型）、Large（大型）、Capital（主力舰）。站内据此新增 Snub「子机（Snub）」类（Fury、Fury LX、Fury MX），并修正 Starlancer MAX（大型 → 中型）、Paladin（大型 → 中型）、Banu Merchantman（主力舰 → 大型）、Liberator（大型 → 主力舰）。地面载具按官方 Vehicle 定义统一标为地面载具；官方矩阵未收录的 F8A Lightning 保留原值。
 - 外形尺寸：`data-ship-details.js` 与 `data-ship-concepts.js` 的长×宽×高按 RSI 官方 Ship Matrix 的 Length / Beam / Height 核对（15 艘更新，含 Starlancer MAX、Fury 系列、F7A / F7C-R / F7C-S Hornet Mk II、Golem OX、MDC、Paladin、ATLS / ATLS GEO、MPUV 系列、Javelin）；其余 200 艘官方数值与站内三轴一致（官方接口中部分飞船字段仅轴序不同，站内保留正确的长×宽×高顺序）。官方矩阵未收录或数值为 0 的 F8A Lightning、MOTH、HM6 Auxilia、Greycat MFC 保留原来源（Star Citizen Wiki API / Aether DataCore）。MPUV 三个型号共用 RSI 官方唯一的 MPUV 尺寸（10.5 × 9 × 5.5 m）。
 - 手机端星图：`systems.js` 将画布改为 `touch-action: pan-y`，竖向滑动滚动页面、横向拖动旋转星图、双指仍负责捏合缩放，`pointercancel` 不再触发点按选中；手机/平板默认关闭自动旋转，重置与切换星系也不自动开启；`responsive.css` 按可视高度重算星图高度、将小屏行星档案改为可整体滚动的面板（关闭按钮吸顶，正文不再被压缩）、底部工具条不再被手机底部导航遮挡（按钮高 40px）。
+
+## Nyx I 贴图接入（2026-12-19）
+
+- 贴图来源：本机 PTU 5.0.204（build 13429580）`Data.p4k` 中的官方星图贴图 `Data/UI/starmap/textures/Nyx/ui_sm_nyx_1.dds`（4096×2048 RGBA，Nyx I 已于 5.0.0 LIVE 开放）；使用 P4KX 0.5.4 解出 PNG，Pillow 转为 `assets/img/planets/nyx-i-4k.webp`、`nyx-i-2k.webp`、`nyx-i-1k.webp`（均与原行星贴图同为 2:1 经纬展开）。
+- 接入位置：`systems.js` 的 `PLANET_TEXTURES['nyx-i']`（全景 1K 贴图）与 `data-planet-media.js` 的 `SC_PLANET_DETAIL['nyx-i']`（行星聚焦 2K 贴图）；Nyx II、III 仍是未开放背景天体，保持纯色球，未使用其 PTU 贴图。
+- 缓存版本号：`20261225` → `20261226`。

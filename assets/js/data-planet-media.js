@@ -9,7 +9,8 @@ window.SC_PLANET_DETAIL = {
   "bloom": "assets/img/planets/bloom-2k.webp",
   "fairo": "assets/img/planets/fairo-2k.webp",
   "fuego": "assets/img/planets/fuego-2k.webp",
-  "terminus": "assets/img/planets/terminus-2k.webp"
+  "terminus": "assets/img/planets/terminus-2k.webp",
+  "nyx-i": "assets/img/planets/nyx-i-2k.webp"
 };
 
 window.SC_MOON_TEXTURES = {
