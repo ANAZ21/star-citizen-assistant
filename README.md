@@ -3,7 +3,7 @@
 面向中文玩家的《星际公民》非官方资料站：飞船价格与参数、飞船配件、星系航图与地点商店库存。
 
 - 线上地址：<https://anaz21.github.io/star-citizen-assistant/>
-- 数据版本：Alpha 5.0.0 "New Horizons"（2026-12-18 LIVE；2026-12-19 核对）。护盾发生器与飞船护盾 HP 按 5.0 DataCore 数据更新，aUEC 价格与商店购买点按 UEX 2026-12-19 快照核对；飞船 DPS、默认武装、船体/速度等其余性能与多数配件仍为 Alpha 4.10.3 快照（官方 Star Citizen Wiki API 与 scunpacked-data 截至 2026-12-19 尚未更新到 5.0）
+- 数据版本：Alpha 5.0.0 "New Horizons"（2026-12-18 LIVE；2026-12-19 核对）。护盾发生器与飞船护盾 HP 按 5.0 DataCore 数据更新，aUEC 价格与商店购买点按 UEX 2026-12-19 快照核对，舰级与外形尺寸按 RSI 官方 Ship Matrix 与 CIG 官方舰级定义核对；飞船 DPS、默认武装、船体/速度等其余性能与多数配件仍为 Alpha 4.10.3 快照（官方 Star Citizen Wiki API 与 scunpacked-data 截至 2026-12-19 尚未更新到 5.0）
 - 技术形态：纯静态站点（HTML + CSS + 原生 JavaScript，无构建步骤、无后端），部署在 GitHub Pages
 
 ## 页面
@@ -64,7 +64,7 @@ python -m http.server 8123 --bind 127.0.0.1
 |---|---|
 | 飞船基础资料（价格、用途、状态、文案） | `assets/js/data-ships.js`、`data-ships-extra.js` |
 | 飞船性能覆盖层（乘员、货舱、速度、护盾、船体） | `assets/js/data-ship-stats.js` |
-| 飞船尺寸 / 详细参数 / 默认武装 / 飞行员 DPS | `data-ship-sizes.js`、`data-ship-details.js`、`data-ship-loadouts.js`、`data-ship-pilot-dps.js` |
+| 飞船舰级 / 外形尺寸 / 详细参数 / 默认武装 / 飞行员 DPS | `data-ship-sizes.js`（舰级：RSI 官方 Ship Matrix `size`）、`data-ship-details.js`（外形尺寸按 RSI Ship Matrix `length/beam/height`）、`data-ship-loadouts.js`、`data-ship-pilot-dps.js` |
 | 飞船中文名、状态与价格覆盖 | `assets/js/data-ships-cn.js` |
 | 概念船外形尺寸、乘员与当前借船（loaner） | `assets/js/data-ship-concepts.js`（来源与快照见文件头，只补 API 已有字段） |
 | 商店飞船购买与租赁价格 | `assets/js/data-shops.js`、`data-shops-levski.js`、`data-shops-uex.js` |
@@ -77,7 +77,7 @@ python -m http.server 8123 --bind 127.0.0.1
 
 1. **脚本顺序不能随意调整**：`data-components.js` 依赖先加载的 `data-component-shop-resolver.js`；`data-components-extra.js` 依赖 `data-component-search.js` 与 `data-components.js`；`data-nyx.js` 依赖 `data-locations.js`；`data-ship-concepts.js` 须在 `ships.js` 之前加载；`shopping.js` 须在 `common.js` 之后、各页面业务脚本之前加载（依赖 `data-shops.js`）。
 2. **首页与关于页中的汇总数字**：首页 Hero 的“配件条目 759”在 `index.html` 中作为无脚本回退值；关于页的 219 / 759 / 61 为静态数字（与 `data-*` 一致）。更新飞船、配件或地点数量后请同步修改这两处。飞船、地点和商店节点数由 `home.js` 在运行时按数据统计自动更新。
-3. **缓存版本号**：HTML 中所有本地 CSS/JS 引用都带 `?v=YYYYMMDD`，发布新版本时统一替换即可让旧缓存失效。当前为 `20261224`；`common.js` 会读取自身 URL 的 `v` 参数，供按需加载的脚本复用同一版本号。
+3. **缓存版本号**：HTML 中所有本地 CSS/JS 引用都带 `?v=YYYYMMDD`，发布新版本时统一替换即可让旧缓存失效。当前为 `20261225`；`common.js` 会读取自身 URL 的 `v` 参数，供按需加载的脚本复用同一版本号。
 4. **行星近景贴图**：`SC_PLANET_DETAIL` 指向 `assets/img/planets/*-2k.webp`（2048×1024）。原始 4K 图保留在目录中，替换贴图时按同样尺寸生成新的 2K WebP 即可。
 
 ## 性能与体验设计
@@ -88,7 +88,7 @@ python -m http.server 8123 --bind 127.0.0.1
 - **视觉与动效**：`premium.css` 在原有样式之上提供深空渐变背景、玻璃层级、飞船卡片（大图 + 4 项关键数据 + 悬停光斑）、飞船档案（沉浸式头图、简介、关键数据与详细参数）、对比弹窗、首页 Hero 入场与滚动提示；页面切换使用柔和淡入与轻微上移的入场动画，并尊重 `prefers-reduced-motion`。
 - **配装与清单按需加载**：飞船页只额外加载约 2 KB 的 `data-ship-concepts.js`；核心组件在首次点击时才载入配件库，并兼容全站搜索已提前载入 `data-components-extra.js` 的状态（补做合并、避免重复注入）；配件页只在打开详情时载入飞船详情与默认武装数据，载入一次后复用。采购清单在只含飞船时无需载入配件库。
 - **可分享状态**：飞船页的搜索、用途、尺寸、制造商、状态、排序、有货筛选与对比船列表会同步到 URL；打开带 `?compare=` 的链接会自动弹出对比。采购清单、收藏与对比同时保存在浏览器本地存储。
-- **响应式**：≥761 px 使用顶部导航；≤760 px 切换为底部标签栏，筛选栏改为两列布局，弹窗与地点抽屉全屏显示；星图支持单指拖动与双指捏合缩放；手机端两船对比自动两列并排；采购清单在手机为全屏弹窗，入口位于固定顶栏（搜索按钮旁），不遮挡页面内容。
+- **响应式**：≥761 px 使用顶部导航；≤760 px 切换为底部标签栏，筛选栏改为两列布局，弹窗与地点抽屉全屏显示；星图在手机/平板支持横向拖动旋转、上下滑动滚动页面（画布 `touch-action: pan-y`）与双指捏合缩放，默认关闭自动旋转；小屏行星档案为可整体滚动的面板，底部工具条避开底部标签栏；手机端两船对比自动两列并排；采购清单在手机为全屏弹窗，入口位于固定顶栏（搜索按钮旁），不遮挡页面内容。
 - **可访问性**：跳过导航链接、键盘可达的筛选与弹窗、`aria-current` / `aria-pressed` / `aria-live`、图标按钮的 `aria-label`、`prefers-reduced-motion` 降级、图片失败占位。
 - **鲁棒性**：数据脚本加载失败或核心数据缺失时显示可重试提示；WebGL 不可用、脚本加载失败或图形上下文丢失时星图显示降级说明，地点列表仍然可用；按需载入配件库失败时，配装面板与采购清单提供重新加载按钮；收藏、对比与采购清单保存在本地存储，读取失败会自动回退。
 

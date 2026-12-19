@@ -351,7 +351,7 @@ body.is-scrolled .ios-nav-title { opacity: 0; }
   .atlas-head { padding-bottom: 14px; }
   .atlas-title { font-size: clamp(40px, 12vw, 58px); }
   .atlas-sub { margin-top: 8px; font-size: 13px; line-height: 1.65; }
-  .atlas-stage { height: clamp(440px, 66svh, 580px); border-radius: 14px; }
+  .atlas-stage { height: clamp(320px, 58svh, 560px); height: clamp(300px, calc(100svh - 312px), 560px); border-radius: 14px; }
   .atlas-top { top: 10px; left: 10px; right: 10px; }
   .atlas-tabs { gap: 2px; }
   .atlas-tabs button { min-width: 0; padding: 7px 9px; }
@@ -361,40 +361,60 @@ body.is-scrolled .ios-nav-title { opacity: 0; }
   .atlas-bottom { left: 8px; right: 8px; bottom: 8px; }
   .atlas-tools { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .atlas-tools::-webkit-scrollbar { display: none; }
-  .atlas-tools button { flex: 0 0 auto; height: 34px; }
+  .atlas-tools button { flex: 0 0 auto; height: 40px; min-height: 40px; }
+  .atlas-tools .wide { font-size: 10px; }
   .atlas-node { gap: 5px; }
+  /* 触控端由浏览器点击容差辅助命中标签；保留画布大面积空白以便横向拖动与双指缩放 */
   .atlas-node-label, .atlas-node.label-left .atlas-node-label, .atlas-node.label-up .atlas-node-label { padding: 2px 5px; }
   .atlas-node-label b, .atlas-node.kind-station .atlas-node-label b { font-size: 12px; }
   .atlas-node-label small, .atlas-node.kind-station .atlas-node-label small { display: none; }
   .atlas-node.kind-station .atlas-node-dot { width: 24px; height: 24px; }
   .atlas-node.kind-station .atlas-node-dot svg { width: 13px; height: 13px; }
 
-  /* 行星档案：改为星图底部的可滚动面板，关闭按钮保持可见 */
+  /* 行星档案：小屏改为可整体滚动的档案面板（关闭按钮吸顶），正文与附属地点不再被压成 0 高 */
   .atlas-stage .atlas-focus,
   .atlas-stage.is-fullscreen .atlas-focus {
     left: 8px;
     right: 8px;
-    top: auto;
+    top: 64px;
     bottom: 56px;
     width: auto;
-    max-height: 58%;
+    max-height: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     padding: 12px 13px;
-    overflow: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     clip-path: none;
     border-radius: 12px;
+    z-index: 8;
+  }
+  .atlas-stage .atlas-focus-close,
+  .atlas-stage.is-fullscreen .atlas-focus-close {
+    position: sticky;
+    top: 0;
+    align-self: flex-end;
+    flex: 0 0 auto;
+    order: -1;
+    margin: -4px -4px 0 0;
+    width: 36px;
+    height: 36px;
+    line-height: 34px;
+    z-index: 3;
   }
   .atlas-stage .atlas-focus-copy,
   .atlas-stage .atlas-focus-stats,
-  .atlas-stage .atlas-focus-actions { flex: 0 0 auto; }
+  .atlas-stage .atlas-focus-actions,
+  .atlas-stage .atlas-focus-story,
+  .atlas-stage .atlas-focus-sites { flex: 0 0 auto; }
   .atlas-stage .atlas-focus-copy b { font-size: 23px; }
-  .atlas-focus-story { min-height: 0; max-height: 22vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .atlas-focus-sites { min-height: 0; max-height: 20vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .atlas-stage.is-fullscreen .atlas-focus-story { max-height: 24vh; }
-  .atlas-stage.is-fullscreen .atlas-focus-sites { max-height: 20vh; }
-  .atlas-focus-actions button { min-height: 38px; }
+  .atlas-stage .atlas-focus-story,
+  .atlas-stage .atlas-focus-sites { min-height: 0; max-height: none; overflow: visible; }
+  .atlas-stage .atlas-focus-story p { font-size: 13px; line-height: 1.7; }
+  .atlas-stage .atlas-focus-sites button { min-height: 36px; }
+  .atlas-stage .atlas-focus-actions button { min-height: 40px; font-size: 12px; }
 
   .locations-section { padding: 56px 0 64px; }
   .locations-head { flex-direction: column; align-items: flex-start; gap: 12px; padding-bottom: 14px; }
@@ -539,7 +559,7 @@ body.is-scrolled .ios-nav-title { opacity: 0; }
   .featured-copy small { letter-spacing: 0.03em; }
   .ios-footer-inner { grid-template-columns: 1fr; }
   #ship-modal .detail-metrics { margin: 0 10px; }
-  .atlas-stage { height: clamp(420px, 64svh, 540px); }
+  .atlas-stage { height: clamp(300px, calc(100svh - 318px), 520px); }
 }
 
 /* ---------- 6. 内容页：关于与数据来源 / 404 ---------- */

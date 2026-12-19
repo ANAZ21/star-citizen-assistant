@@ -139,7 +139,13 @@ let atlasClickTimer = null;
 let suppressClick = false;
 let lastHoverPick = 0;
 const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+const coarsePointerQuery = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
 function motionReduced() { return !!(reducedMotionQuery && reducedMotionQuery.matches); }
+/* 手机/平板（粗指针或窄屏）默认不自动旋转，避免标签漂移影响点按与耗电；桌面保持默认开启 */
+function atlasCoarsePointer() {
+  return !!((coarsePointerQuery && coarsePointerQuery.matches) || (typeof window !== 'undefined' && window.innerWidth <= 760));
+}
+function atlasAutoDefault() { return !motionReduced() && !atlasCoarsePointer(); }
 let fillLight = null;
 let ambientLight = null;
 
@@ -1192,7 +1198,7 @@ function leaveFocus() {
   restorePlanetDetail();
   atlasState.focus = null;
   atlasState.selected = null; atlasState.hover = null;
-  atlasState.auto = !motionReduced();
+  atlasState.auto = atlasAutoDefault();
   updateAutoButton();
   updateFocusHud();
   updateLabelVisibility();
@@ -1425,7 +1431,8 @@ function toggleFullscreen(force) {
 function bindAtlas() {
   const canvas = renderer.domElement;
   canvas.style.cursor = 'grab';
-  canvas.style.touchAction = 'none';
+  /* 触控端只接管横向拖动与双指缩放；竖向手势交给浏览器滚动页面，避免星图吃掉页面滚动 */
+  canvas.style.touchAction = 'pan-y';
   const activePointers = new Map();
   let pinchStart = null;
   function pinchDistance() {
@@ -1500,8 +1507,10 @@ function bindAtlas() {
     }
   });
   const end = (event) => {
+    const cancelled = event.type === 'pointercancel';
     if (event.pointerId != null) activePointers.delete(event.pointerId);
     if (activePointers.size < 2) pinchStart = null;
+    if (cancelled) suppressClick = true;
     if (!atlasState.dragging) {
       if (activePointers.size === 0) setTimeout(() => { suppressClick = false; }, 60);
       return;
@@ -1514,7 +1523,8 @@ function bindAtlas() {
     canvas.style.cursor = 'grab';
     updateLabelVisibility();
     updateLabelPositions();
-    if (!suppressClick && activePointers.size === 0) scheduleAtlasClick(event);
+    /* pointercancel 表示浏览器接管了竖向滚动，不应当作点按行星处理 */
+    if (!cancelled && !suppressClick && activePointers.size === 0) scheduleAtlasClick(event);
     setTimeout(() => { suppressClick = false; }, 60);
   };
   canvas.addEventListener('pointerup', end);
@@ -1587,7 +1597,7 @@ function bindAtlas() {
         atlasState.tween = null;
         atlasState.yawGoal = ATLAS_HOME_YAW; atlasState.pitchGoal = ATLAS_HOME_PITCH; atlasState.distanceGoal = atlasHomeDistance();
         atlasState.focus = null; atlasState.selected = null; atlasState.hover = null; atlasState.targetGoal.set(0, 0, 0);
-        atlasState.auto = !motionReduced(); updateAutoButton(); updateFocusHud();
+        atlasState.auto = atlasAutoDefault(); updateAutoButton(); updateFocusHud();
         const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
         const hint = $('#atlas-hint'); if (hint) hint.classList.remove('hidden');
       }
@@ -1780,7 +1790,8 @@ async function initAtlas() {
   rim.position.set(20, -10, -24);
   scene.add(rim);
 
-  if (motionReduced()) { atlasState.auto = false; updateAutoButton(); }
+  atlasState.auto = atlasAutoDefault();
+  updateAutoButton();
   bindAtlas();
   resizeAtlas();
   buildSystem(state.system);
@@ -1979,7 +1990,7 @@ function switchSystem(id, updateUrl) {
   atlasState.focus = null;
   atlasState.yawGoal = ATLAS_HOME_YAW; atlasState.pitchGoal = ATLAS_HOME_PITCH; atlasState.distanceGoal = atlasHomeDistance();
   if (atlasState.targetGoal) atlasState.targetGoal.set(0, 0, 0);
-  atlasState.auto = !motionReduced(); updateAutoButton();
+  atlasState.auto = atlasAutoDefault(); updateAutoButton();
   updateFocusHud();
   const stage = $('#atlas-stage'); if (stage) stage.classList.remove('is-focused');
   const hint = $('#atlas-hint'); if (hint) hint.classList.remove('hidden');
@@ -2377,8 +2388,8 @@ function init() {
   const hintEl = $('#atlas-hint');
   const subEl = $('.atlas-sub');
   if (touchLike) {
-    if (hintEl) hintEl.textContent = '单指拖动旋转 · 双指捏合缩放 · 轻点行星聚焦';
-    if (subEl) subEl.textContent = '单指拖动旋转，双指捏合缩放。轻点行星聚焦，轻点商店节点查看商品与租赁。';
+    if (hintEl) hintEl.textContent = '横向拖动旋转 · 上下滑动翻页 · 双指捏合缩放 · 轻点行星聚焦';
+    if (subEl) subEl.textContent = '横向拖动旋转星图，上下滑动浏览页面，双指捏合缩放。轻点行星聚焦，轻点商店节点查看商品与租赁。';
   }
 
   if (els.tabs) {

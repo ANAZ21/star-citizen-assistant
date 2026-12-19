@@ -183,7 +183,7 @@
       return '<button class="chip' + (r === '全部' ? ' active' : '') + '" type="button" data-role="' + r + '">' + SC.escapeHtml(r) + ' <small>' + countByRole(r) + '</small></button>';
     }).join('');
 
-    var sizes = ['全部', 'S', 'M', 'L', 'CAP', 'GND'];
+    var sizes = ['全部', 'SNUB', 'S', 'M', 'L', 'CAP', 'GND'];
     els.sizeChips.innerHTML = sizes.map(function (sz) {
       return '<button class="chip' + (sz === '全部' ? ' active' : '') + '" type="button" data-size="' + sz + '">' + SC.escapeHtml(sz === '全部' ? '全部舰级' : SC.sizes[sz]) + ' <small>' + countBySize(sz) + '</small></button>';
     }).join('');
@@ -205,7 +205,7 @@
 
   /* ---------- URL 状态：筛选、对比可刷新保留或整段分享 ---------- */
   var SORT_VALUES = ['default', 'auec-asc', 'auec-desc', 'usd-asc', 'usd-desc', 'cargo-desc', 'speed-desc'];
-  var SIZE_VALUES = ['全部', 'S', 'M', 'L', 'CAP', 'GND'];
+  var SIZE_VALUES = ['全部', 'SNUB', 'S', 'M', 'L', 'CAP', 'GND'];
 
   function applyUrlState() {
     var params = new URLSearchParams(window.location.search);

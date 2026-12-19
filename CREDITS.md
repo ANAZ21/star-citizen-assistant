@@ -136,13 +136,14 @@
 
 ## 概念船资料与配装参考（2026-12-18）
 
-- `assets/js/data-ship-concepts.js`：仍处于概念阶段的 9 艘飞船（Merchantman、Odyssey、Orion、Crucible、Vulcan、Nautilus、Genesis、Javelin、Kraken）的外形尺寸、乘员范围与当前借船（loaner）来自 Star Citizen Wiki vehicles API（`api.star-citizen.wiki/api/vehicles/<slug>`，Alpha 4.10.3-LIVE 快照，2026-12-18 抓取）；只收录 API 返回的概念阶段字段，不包含速度、护盾、DPS 等尚未实装的数值。
+- `assets/js/data-ship-concepts.js`：仍处于概念阶段的 9 艘飞船（Merchantman、Odyssey、Orion、Crucible、Vulcan、Nautilus、Genesis、Javelin、Kraken）的外形尺寸已按 RSI 官方 Ship Matrix 核对（Javelin 补入 475×210×85 m），乘员范围与当前借船（loaner）来自 Star Citizen Wiki vehicles API（`api.star-citizen.wiki/api/vehicles/<slug>`，Alpha 4.10.3-LIVE 快照，2026-12-18 抓取）；只收录 API 返回的概念阶段字段，不包含速度、护盾、DPS 等尚未实装的数值。
 - `data-ships-cn.js` 中 Liberator 状态改为可飞，依据同一 API 的 `production_status`（4.10.3 为 flight-ready）；因此不列入概念船资料。
 - 配装参考（飞船核心组件 ↔ 配件库）与采购清单只使用站内已有数据：按配件类型、名称与尺寸匹配 Star Citizen Wiki vehicle API 的飞船默认核心组件 / 默认武装与配件库；清单价格与购买点来自当前 `SC_SHOPS` 与配件 `shops` 快照，不引入额外第三方数据。匹配结果仅供配装参考，不代表游戏内的全部兼容性。
 
 ## 飞船尺寸来源
 
-- `assets/js/data-ship-sizes.js` 的 200 艘船尺寸来自游戏 DataForge `Size` 字段，数据经 `StarcitizenWiki/scunpacked-data` 的 `ships/*.json` 读取；映射为 Size 1–2 小型、3 中型、4–5 大型、6 主力舰，`IsVehicle` 载具归为地面载具。剩余未进入当前 DataForge 的概念船保留原基础数据。
+- 舰级（`assets/js/data-ship-sizes.js` 的 `SC_SHIP_SIZE_OVERRIDES` / `SC.sizes`）以 RSI 官方 Ship Matrix（`https://robertsspaceindustries.com/ship-matrix`，官方接口 `/ship-matrix/index`，2026-12-19 取数）的 `size` 字段为准；分类名称与定义采用 CIG 官方文章 *The Shipyard: Ship Technical Information*（Comm-Link 16172，2017-10-19）的 “Glossary of Ship Sizes”：Vehicle（地面载具）、Snub（子机）、Small（小型）、Medium（中型）、Large（大型）、Capital（主力舰）。官方说明舰级不是绝对值。地面载具按官方 Vehicle 定义单列（RSI Ship Matrix 中地面载具的 `size` 为 Medium / vehicle / 空值，不适用舰级分类）；官方矩阵未收录的 F8A Lightning 保留原值。原 DataForge `Size` 字段不再用于舰级展示。
+- 外形尺寸（`data-ship-details.js` 与 `data-ship-concepts.js` 的 `dim`）按同一份 RSI 官方 Ship Matrix 的 Length / Beam / Height 核对。因官方接口中部分飞船的三轴字段顺序与舰体长×宽×高不一致（例如 Caterpillar、Reliant、Cyclone 的数值仅轴序不同），站内保留按物理长×宽×高排列的记法；官方矩阵没有有效数值的 F8A Lightning、MOTH、HM6 Auxilia、Greycat MFC 保留原来源（Star Citizen Wiki API / Aether DataCore）。。
 
 ## Alpha 5.0.0 数据同步（2026-12-19）
 
@@ -153,4 +154,10 @@
 - 5.0 新增载具：Anvil HM6 Auxilia 与 Greycat MFC 纳入 `data-ships-extra.js`、`data-ship-details.js`、`data-ship-stats.js`、`data-ship-loadouts.js`、`data-ship-pilot-dps.js`、`data-ship-sizes.js`（`auxilia`、`mfc`）。数据取自 Aether 单船页（DataCore 5.0.205.33738）：尺寸、船体 HP、护盾 HP、默认武装与 DPS；中文名、美元价、aUEC 售价暂缺（PTU 5.0.204 的简中 `global.ini` 尚无这两个载具的词条，UEX 也无售价记录），保持英文名与“—”。Auxilia 为 HM6 底盘带制造机与二级医疗床的变体、MFC 为 Greycat 移动制造中心（Mobile Fabrication Center），依据 RSI 5.0「Behind the Ships」直播与 5.0 PTU 更新说明。
 - Nyx I：依据 Star Citizen Wiki「Nyx I」与 5.0.0 更新页，在 `data-nyx.js` 新增正式行星地点档案（`nyx-i`），`systems.js` 的未开放背景天体只保留 Nyx II、III；星图坐标沿用 4.10.3 的 `starmap_positions`（5.0 未发布新位置数据）。
 - 未同步项：飞船 DPS、默认武装、船体、速度、质量、核心组件列表、概念船资料及除护盾发生器外的配件仍为 Alpha 4.10.3 快照（官方 Star Citizen Wiki API `api.star-citizen.wiki` 与 `StarCitizenWiki/scunpacked-data` 截至 2026-12-19 仍为 4.10.3-LIVE.13165946）。5.0 新增的 6 个 Wikelo 特别版载具（Aegis Tiburon、Drake Pitbull、Drake Ironclad、Drake Ironclad Assault、MISC Starlite、Origin M80 的 Wikelo 版本）、24 个新舰载武器、FPS 武器/护甲/服装、3 个 S3/S10 炸弹挂架与 5.0 武器平衡数值未纳入配件库或飞船清单；`data-weapon-stats.js` 与飞船 DPS 分项待官方数据源发布 5.0 后再同步。
-- 缓存版本号：`20261223` → `20261224`（6 个 HTML 页面）。
+- 缓存版本号：`20261223` → `20261224`（Alpha 5.0.0 同步）；`20261224` → `20261225`（手机端星图与官方舰级 / 外形尺寸修订）。
+
+## 手机端星图与官方舰级 / 外形尺寸修订（2026-12-19）
+
+- 舰级：`data-ship-sizes.js` 改为以 RSI 官方 Ship Matrix（`aether` 无关；官方接口 `/ship-matrix/index`，2026-12-19 取数，共 256 条）的 `size` 字段为准，并采用 CIG 官方文章 *The Shipyard: Ship Technical Information*（Comm-Link 16172，2017-10-19）的 “Glossary of Ship Sizes” 六类定义：Vehicle（地面载具）、Snub（子机）、Small（小型）、Medium（中型）、Large（大型）、Capital（主力舰）。站内据此新增 Snub「子机（Snub）」类（Fury、Fury LX、Fury MX），并修正 Starlancer MAX（大型 → 中型）、Paladin（大型 → 中型）、Banu Merchantman（主力舰 → 大型）、Liberator（大型 → 主力舰）。地面载具按官方 Vehicle 定义统一标为地面载具；官方矩阵未收录的 F8A Lightning 保留原值。
+- 外形尺寸：`data-ship-details.js` 与 `data-ship-concepts.js` 的长×宽×高按 RSI 官方 Ship Matrix 的 Length / Beam / Height 核对（15 艘更新，含 Starlancer MAX、Fury 系列、F7A / F7C-R / F7C-S Hornet Mk II、Golem OX、MDC、Paladin、ATLS / ATLS GEO、MPUV 系列、Javelin）；其余 200 艘官方数值与站内三轴一致（官方接口中部分飞船字段仅轴序不同，站内保留正确的长×宽×高顺序）。官方矩阵未收录或数值为 0 的 F8A Lightning、MOTH、HM6 Auxilia、Greycat MFC 保留原来源（Star Citizen Wiki API / Aether DataCore）。MPUV 三个型号共用 RSI 官方唯一的 MPUV 尺寸（10.5 × 9 × 5.5 m）。
+- 手机端星图：`systems.js` 将画布改为 `touch-action: pan-y`，竖向滑动滚动页面、横向拖动旋转星图、双指仍负责捏合缩放，`pointercancel` 不再触发点按选中；手机/平板默认关闭自动旋转，重置与切换星系也不自动开启；`responsive.css` 按可视高度重算星图高度、将小屏行星档案改为可整体滚动的面板（关闭按钮吸顶，正文不再被压缩）、底部工具条不再被手机底部导航遮挡（按钮高 40px）。

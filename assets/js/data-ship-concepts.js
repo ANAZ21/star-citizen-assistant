@@ -1,5 +1,6 @@
 /* 概念船补充资料：外形尺寸、乘员与当前借船（loaner）。
-   来源：Star Citizen Wiki vehicles API（api.star-citizen.wiki/api/vehicles/<slug>，Alpha 4.10.3-LIVE 快照）。
+   来源：Star Citizen Wiki vehicles API（api.star-citizen.wiki/api/vehicles/<slug>，Alpha 4.10.3-LIVE 快照）；
+   外形尺寸已按 RSI 官方 Ship Matrix（2026-12-19 取数）核对，Javelin 补入官方尺寸 475×210×85 m。
    仅补入 API 已有字段；不包含速度、护盾、DPS 等尚未实装的数值。
    Liberator 在 4.10.3 的 API 中已是 flight-ready，站内状态已在 data-ships-cn.js 同步，不列入本文件。 */
 window.SC_SHIP_CONCEPTS = {
@@ -155,7 +156,12 @@ window.SC_SHIP_CONCEPTS = {
         "name": "MPUV Cargo"
       }
     ],
-    "source": "Star Citizen Wiki vehicles API（aegs-javelin，Alpha 4.10.3 快照）"
+    "source": "Star Citizen Wiki vehicles API（aegs-javelin，Alpha 4.10.3 快照）",
+    "dim": {
+      "length": 475,
+      "width": 210,
+      "height": 85
+    }
   },
   "kraken": {
     "dim": {
